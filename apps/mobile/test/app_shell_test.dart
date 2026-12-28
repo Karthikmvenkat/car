@@ -41,14 +41,18 @@ void main() {
     expect(rail.extended, isTrue);
   });
 
-  testWidgets('all five destinations are present on both layouts', (
+  testWidgets('all five destinations are present on the phone layout', (
     tester,
   ) async {
     await _pumpAt(tester, const Size(390, 844));
     for (final label in ['Home', 'Explore', 'Compare', 'Saved', 'Profile']) {
       expect(find.text(label), findsWidgets, reason: '$label on phone');
     }
+  });
 
+  testWidgets('all five destinations are present on the tablet layout', (
+    tester,
+  ) async {
     await _pumpAt(tester, const Size(834, 1112));
     for (final label in ['Home', 'Explore', 'Compare', 'Saved', 'Profile']) {
       expect(find.text(label), findsWidgets, reason: '$label on tablet');
