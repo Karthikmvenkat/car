@@ -69,7 +69,8 @@ jobs:
             # annotation messages do not.
             grep -nE "\[E\]|^Expected:|^  Actual:|^Which:|Exception|FAILED|error:" test-out.txt \
               | head -30 | while IFS= read -r line; do echo "::error::$line"; done
-            tail -40 test-out.txt | while IFS= read -r line; do echo "::error::tail| $line"; done
+            tail -15 test-out.txt | while IFS= read -r line; do echo "::error::tail| $line"; done
+| while IFS= read -r line; do echo "::error::tail| $line"; done
           fi
           exit "$code"
 
