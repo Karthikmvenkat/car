@@ -21,10 +21,15 @@ import 'package:primedrive4u/features/saved/presentation/saved_screen.dart';
 /// The shell test pumps all five branches at once, so an overflow anywhere
 /// surfaces as an unattributed exception. These cases name the screen and the
 /// width, which is what makes a layout failure actionable.
+// The window widths, and the body widths those leave once the navigation
+// rail has taken its 80dp. A screen never gets the whole window on a tablet,
+// and testing only the window widths left that gap uncovered.
 const _widths = <String, Size>{
   'phone 390': Size(390, 844),
   'tablet 834': Size(834, 1112),
+  'tablet body 754': Size(754, 1112),
   'large 1280': Size(1280, 900),
+  'large body 1200': Size(1200, 900),
 };
 
 Future<void> _pump(WidgetTester tester, Size size, Widget screen) async {
