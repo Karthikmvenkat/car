@@ -117,7 +117,20 @@ class _RailScaffold extends StatelessWidget {
             ),
           ),
           const VerticalDivider(width: AppSizes.hairline),
-          Expanded(child: navigationShell),
+          Expanded(
+            // The rail has taken its width off the window, so a screen in
+            // the body has less than MediaQuery.sizeOf reports. Hand it
+            // the width it really has, or it picks a layout sized for the
+            // whole window and overflows the body.
+            child: LayoutBuilder(
+              builder: (context, constraints) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  size: Size(constraints.maxWidth, constraints.maxHeight),
+                ),
+                child: navigationShell,
+              ),
+            ),
+          ),
         ],
       ),
     );
