@@ -19,5 +19,11 @@ abstract final class AppEnv {
     defaultValue: true,
   );
 
+  /// App version. Keep in step with `version:` in pubspec.yaml.
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '0.1.0+1',
+  );
+
   static bool get isProd => envName == 'prod';
 }

@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:primedrive4u/app/theme/theme.dart';
+import 'package:primedrive4u/core/catalog/car.dart';
+import 'package:primedrive4u/core/format/price_format.dart';
+import 'package:primedrive4u/core/widgets/car_photo.dart';
+import 'package:primedrive4u/core/widgets/rating_stars.dart';
+
+/// Full-width list row for Explore and Saved, per doc 04 section 6.6.
+class CarListRow extends StatelessWidget {
+  const CarListRow({
+    required this.car,
+    required this.onTap,
+    this.onSaveToggle,
+    this.isSaved = false,
+    this.trailing,
+    super.key,
+  });
+
+  final Car car;
+  final VoidCallback onTap;
+  final VoidCallback? onSaveToggle;
+  final bool isSaved;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.s3),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 104,
+                child: CarPhoto(
+                  car: car,
+                  height: 78,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            car.displayName,
+                            style: AppTypography.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (onSaveToggle != null)
+                          GestureDetector(
+                            onTap: onSaveToggle,
+                            behavior: HitTestBehavior.opaque,
+                            child: Semantics(
+                              button: true,
+                              toggled: isSaved,
+                              label: isSaved
+                                  ? 'Remove ${car.displayName} from saved'
+                                  : 'Save ${car.displayName}',
+                              excludeSemantics: true,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: AppSpacing.s2,
+                                  bottom: AppSpacing.s2,
+                                ),
+                                child: Icon(
+                                  isSaved
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  size: 20,
+                                  color: isSaved
+                                      ? AppColors.accentText
+                                      : AppColors.textTertiary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      PriceFormat.range(car.priceMinPaise, car.priceMaxPaise),
+                      style: AppTypography.priceM,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${car.engine}  \u00B7  ${car.fuelLabel}  \u00B7  '
+                      '${car.transmissionLabel}',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    RatingStars(rating: car.rating, count: car.ratingCount),
+                    if (trailing != null) ...[
+                      const SizedBox(height: AppSpacing.s2),
+                      trailing!,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
