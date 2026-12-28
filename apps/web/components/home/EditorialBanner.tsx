@@ -8,89 +8,42 @@ export function EditorialBanner() {
     if (prefersReducedMotion()) return;
 
     createScrollReveal('.editorial-animate', {
-      y: 16,
-      duration: 0.45,
-      stagger: 0.1,
-      start: 'top 80%',
+      y: 20,
+      duration: 0.55,
+      stagger: 0.07,
+      start: 'top 85%',
     });
-
   }, []);
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative overflow-hidden bg-primary-dark"
-    >
-      <div className="container-main section-padding">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Content */}
-          <div className="order-2 lg:order-1">
-            <div className="editorial-animate" >
-              <p className="text-caption text-primary-accent mb-3">
-                Featured Collection
-              </p>
-              <h2 className="text-display-md font-bold text-white tracking-tight mb-6">
-                Electric Future.
-                <br />
-                <span className="text-white/60">Available Today.</span>
-              </h2>
-              <p className="text-body-lg text-white/60 mb-8 max-w-md leading-relaxed">
-                Explore our curated selection of electric and hybrid vehicles.
-                Premium performance meets sustainable driving.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Link
-                  href="/vehicles?fuelType=electric"
-                  className="btn-primary px-8 py-3.5"
-                >
-                  Explore EVs
-                  <svg
-                    className="ml-2 w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </Link>
-                <Link
-                  href="/vehicles?fuelType=hybrid"
-                  className="inline-flex items-center px-6 py-3.5 border border-white/20 text-white font-medium rounded-lg hover:bg-white/10 transition-colors"
-                >
-                  View Hybrids
-                </Link>
-              </div>
-            </div>
-
-            {/* Stats */}
-            <div className="editorial-animate flex gap-8 mt-12 pt-8 border-t border-white/10" >
-              <div>
-                <p className="text-lg font-bold text-white">Electric</p>
-                <p className="text-caption text-white/60 mt-1">Explore the collection</p>
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white">Hybrid</p>
-                <p className="text-caption text-white/60 mt-1">Find your balance</p>
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white">Compare</p>
-                <p className="text-caption text-white/60 mt-1">Make your choice</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Image */}
-          <div className="order-1 lg:order-2">
-            <div className="editorial-parallax relative aspect-[4/3] rounded-2xl overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1619767886558-efdc259cde1a?w=900&q=80&auto=format&fit=crop"
-                alt="Electric vehicle charging"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary-dark/40 to-transparent" />
-            </div>
+    <section ref={sectionRef} className="container-main pb-10">
+      <div className="relative isolate overflow-hidden rounded-2xl bg-forest text-white">
+        <img
+          src="/images/home/electric.webp"
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[72%_center]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/85 to-forest/25 md:via-forest/70 md:to-transparent"
+        />
+        <div className="relative max-w-xl px-6 py-9 md:px-10 md:py-10">
+          <h2 className="editorial-animate text-3xl font-bold leading-tight tracking-tight md:text-[2.35rem]">
+            Drive the <span className="text-lime">Electric Future.</span>
+          </h2>
+          <p className="editorial-animate mt-3 max-w-md text-sm leading-6 text-white/80 md:text-base">
+            Explore our curated selection of electric and hybrid vehicles.
+            Premium performance meets sustainable driving.
+          </p>
+          <div className="editorial-animate mt-6 flex flex-wrap gap-3">
+            <Link href="/vehicles?fuelType=Electric" className="btn-lime !rounded-lg px-5">
+              Explore EVs
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link href="/vehicles?fuelType=Hybrid" className="btn-outline-light !rounded-lg px-5">
+              View Hybrids
+            </Link>
           </div>
         </div>
       </div>

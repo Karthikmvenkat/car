@@ -17,6 +17,7 @@ import { VehiclesService } from './vehicles.service';
 import { SearchVehiclesDto } from './dto/search-vehicles.dto';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
+import { DeleteVehiclesDto } from './dto/delete-vehicles.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Vehicles')
@@ -76,5 +77,14 @@ export class VehiclesController {
   @ApiOperation({ summary: 'Delete a vehicle (admin)' })
   remove(@Param('id') id: string) {
     return this.vehiclesService.remove(id);
+  }
+
+  @Post('delete-many')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...INVENTORY_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete multiple vehicles (admin)' })
+  removeMany(@Body() dto: DeleteVehiclesDto) {
+    return this.vehiclesService.removeMany(dto.ids);
   }
 }

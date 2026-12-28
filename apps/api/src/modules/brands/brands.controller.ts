@@ -8,6 +8,8 @@ import {
   Put,
   Delete,
   Body,
+  Header,
+  HttpCode,
   Param,
   UseGuards,
 } from '@nestjs/common';
@@ -17,11 +19,32 @@ import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
 import { CreateModelDto } from './dto/create-model.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { GetUser } from '../../common/decorators/get-user.decorator';
+import { SaveVehicleBrandSelectionDto } from './vehicle-brand-selection';
 
 @ApiTags('brands')
 @Controller('brands')
 export class BrandsController {
   constructor(private readonly brandsService: BrandsService) {}
+  @Get('vehicle-selection')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...INVENTORY_ROLES)
+  @Header('Cache-Control', 'private, no-store')
+  selection() {
+    return this.brandsService.vehicleSelection();
+  }
+
+  @Post('vehicle-selection')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...INVENTORY_ROLES)
+  @Header('Cache-Control', 'private, no-store')
+  saveSelection(
+    @Body() dto: SaveVehicleBrandSelectionDto,
+    @GetUser('sub') actor: string,
+  ) {
+    return this.brandsService.saveVehicleSelection(dto, actor);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List all brands' })
@@ -67,10 +90,7 @@ export class BrandsController {
   @Roles(...INVENTORY_ROLES)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Add a model to a brand (admin)' })
-  createModel(
-    @Param('brandId') brandId: string,
-    @Body() dto: CreateModelDto,
-  ) {
+  createModel(@Param('brandId') brandId: string, @Body() dto: CreateModelDto) {
     return this.brandsService.createModel(brandId, dto);
   }
 

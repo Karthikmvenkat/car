@@ -9,12 +9,22 @@ export function formatPrice(
   price: number,
   currency: string = 'USD'
 ): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(price);
+}
+
+/** Normalises imported all-caps labels (PETROL → Petrol) while keeping acronyms (AT, CNG). */
+export function displayLabel(value: string): string {
+  if (!value) return value;
+  if (value === value.toUpperCase()) {
+    if (value.length <= 3) return value;
+    return value.charAt(0) + value.slice(1).toLowerCase();
+  }
+  return value;
 }
 
 export function formatMileage(mileage: number): string {

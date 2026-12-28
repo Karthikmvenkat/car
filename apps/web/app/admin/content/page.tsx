@@ -208,7 +208,7 @@ export default function AdminContentPage() {
             </label>
             <input
               type="text"
-              defaultValue="CarPal — Find Your Perfect Car"
+              defaultValue="PrimeDrive4U — Find Your Perfect Car"
               className="w-full px-4 py-2.5 rounded-lg border border-gray-200 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary-accent focus:border-transparent"
             />
           </div>

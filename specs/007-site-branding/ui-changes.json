@@ -1,0 +1,60 @@
+{
+  "purpose": "Admin-editable branding; preserve other site workflows and styles",
+  "files": [
+    {
+      "path": "apps/web/app/layout.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "5e9859d7daf2f106938c19c2c616fcf932aa8602711186b256810982e20c6b73",
+      "sha256": "6a52e12be5cbe0fa862f7ab55fa03a0ac12e9ac7a609fb8d8054acb0f626453a"
+    },
+    {
+      "path": "apps/web/app/admin/layout.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "9b68e63e8fb39d9122143e6a1c0ac1ac95aa57e07e46a36783ca2d80fb0c0307",
+      "sha256": "3035c7e6b99e26165e8260ef3fbea57604b469ebbe0ba4f2cd7cd9d46e3fb6c3",
+      "previousSha256": "939aea2ba56f7e8e0b59b0d4d10954197a5f474e67b9fb022297ea87e2486a04"
+    },
+    {
+      "path": "apps/web/app/admin/settings/page.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "acd023dab00525f898a633f8ec4d13ebe47bcfda973c1469ca3a76653dbfa06c",
+      "sha256": "2bf4e9cb995cd8896cfaaaa4911418d7cee18df347567aaf17750e0fe2917f04"
+    },
+    {
+      "path": "apps/web/app/admin/login/page.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "9f3aff3ebcbf9a7fc30d35a041edce37bd9639272eaed24d2662b1ca2cad913b",
+      "sha256": "5ab3852321fe9b6f241ef7aabd2350cb664505d7e2efaab2af0aa2a9b5cdd33f"
+    },
+    {
+      "path": "apps/web/components/layout/Navbar.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "f1fe205cbaef66fdc9dc197e5762ec56f75bd4095677b99eff1408039450b3f8",
+      "sha256": "75063afbc7cbefaab87216c42d7c5d23badec74db1c277c2e41a5d9a0a8bd9d6"
+    },
+    {
+      "path": "apps/web/components/layout/Footer.tsx",
+      "reason": "Operator-approved editable site/admin branding and browser titles",
+      "baselineSha256": "7afaa84a697bc88eb6adf917886de79f53f6fe4b814a3e8784c18b92a83a7f13",
+      "sha256": "dac03cb40126a4a5d14aa3b5f1f60346cc3af7e4327d560a98cab4b60293201e"
+    },
+    {
+      "path": "apps/web/contexts/SiteBrandingContext.tsx",
+      "reason": "Shared runtime branding, settings editor and default site icon",
+      "added": true,
+      "sha256": "fe1c4cf976e2ca7635589a22bdf93f1ee0cee037e6264f3c4350034f56e7d608"
+    },
+    {
+      "path": "apps/web/components/admin/SiteBrandingSettings.tsx",
+      "reason": "Shared runtime branding, settings editor and default site icon",
+      "added": true,
+      "sha256": "45bf849033322c7960ebc9c336b49721752c1b73faf2337e06c354a49428d6cc"
+    },
+    {
+      "path": "apps/web/public/branding/carpal-icon.svg",
+      "reason": "Shared runtime branding, settings editor and default site icon",
+      "added": true,
+      "sha256": "858e06a816c3c0757b90d3d5ab2f46cd6dcd73958fa647fe0bf41a8037cbce6c"
+    }
+  ]
+}

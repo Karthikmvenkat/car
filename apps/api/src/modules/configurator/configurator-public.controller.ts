@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ConfiguratorPublicService } from './configurator-public.service';
 import { SaveConfigurationDto } from './dto/configurator.dto';
@@ -9,8 +9,8 @@ export class ConfiguratorPublicController {
   constructor(private readonly service: ConfiguratorPublicService) {}
 
   @Get('vehicles')
-  list() {
-    return this.service.listPublished();
+  list(@Query('locationId') locationId?: string) {
+    return this.service.listPublished(locationId);
   }
 
   @Get('vehicles/:slug')

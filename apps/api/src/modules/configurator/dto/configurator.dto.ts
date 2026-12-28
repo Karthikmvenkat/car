@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional,
   IsString, IsUrl, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { MATERIAL_CATEGORIES, MaterialCategory } from '../gltf/material-classifier';
@@ -32,7 +32,20 @@ export class ColourInputDto {
   availabilityStatus?: 'AVAILABLE' | 'DISCONTINUED' | 'UNVERIFIED';
 }
 
+export class VehicleFeatureInputDto {
+  @ApiProperty({ example: 'Panoramic Sunroof' })
+  @IsString() @IsNotEmpty() @MaxLength(80)
+  name: string;
+
+  @ApiPropertyOptional({ example: 'Comfort' })
+  @IsOptional() @IsString() @MaxLength(40)
+  category?: string;
+}
+
 export class CreateConfiguratorVehicleDto {
+  @ApiPropertyOptional({ type: [String], description: 'Optional distinct active location IDs' })
+  @IsOptional() @Transform(({ obj, key }) => obj[key]) @IsArray() @ArrayMaxSize(50) @ArrayUnique() @IsString({ each: true }) @MaxLength(100, { each: true })
+  locationIds?: string[];
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
   photoMode?: boolean;
   @ApiProperty({ example: 'Kia' }) @IsString() @IsNotEmpty() @MaxLength(60)
@@ -49,6 +62,10 @@ export class CreateConfiguratorVehicleDto {
 
   @ApiPropertyOptional({ example: 'India' }) @IsOptional() @IsString() @MaxLength(60)
   market?: string;
+
+  @ApiPropertyOptional({ enum: ['TN', 'PY', 'BH'], description: 'Registration state used for on-road pricing' })
+  @IsOptional() @IsIn(['TN', 'PY', 'BH'])
+  registrationState?: 'TN' | 'PY' | 'BH';
 
   @ApiProperty({ example: 'HTX Plus' }) @IsString() @IsNotEmpty() @MaxLength(80)
   variant: string;
@@ -74,6 +91,10 @@ export class CreateConfiguratorVehicleDto {
 
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true })
   wheelOptions?: string[];
+
+  @ApiPropertyOptional({ description: 'Equipment features, shown on the public listing' })
+  @IsOptional() @IsArray() @ArrayMaxSize(80) @ValidateNested({ each: true }) @Type(() => VehicleFeatureInputDto)
+  features?: VehicleFeatureInputDto[];
 
   @ApiPropertyOptional({ example: 1899000, description: 'Ex-showroom price in whole currency units' })
   @IsOptional() @Type(() => Number) @IsInt() @Min(0)
@@ -104,6 +125,9 @@ export class CreateConfiguratorVehicleDto {
 export class UpdateConfiguratorVehicleDto {
   @IsOptional() @IsString() @MaxLength(80) generation?: string;
   @IsOptional() @IsString() @MaxLength(60) market?: string;
+  @ApiPropertyOptional({ enum: ['TN', 'PY', 'BH'], description: 'Registration state used for on-road pricing' })
+  @IsOptional() @IsIn(['TN', 'PY', 'BH'])
+  registrationState?: 'TN' | 'PY' | 'BH';
   @IsOptional() @IsString() @MaxLength(80) variant?: string;
   @IsOptional() @IsString() @MaxLength(40) bodyType?: string;
   @IsOptional() @IsString() @MaxLength(40) fuelType?: string;
@@ -114,6 +138,9 @@ export class UpdateConfiguratorVehicleDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) price?: number;
   @IsOptional() @IsBoolean() priceVerified?: boolean;
   @IsOptional() @IsObject() specifications?: Record<string, string | number | boolean>;
+  @ApiPropertyOptional({ description: 'Replaces the feature list shown on the public listing' })
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => VehicleFeatureInputDto)
+  features?: VehicleFeatureInputDto[];
   @IsOptional() @IsUrl({ require_protocol: true }) manufacturerUrl?: string;
   @IsOptional() @IsString() @MaxLength(4000) description?: string;
 }

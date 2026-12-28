@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -18,10 +19,13 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { SALES_ROLES } from '../../common/auth-roles';
 import {
+  CreateManualQuotationDto,
   CreateQuotationDto,
   CreateQuotationRevisionDto,
   QuotationPageDto,
   QuotationStatusDto,
+  QuotationVehicleSearchDto,
+  SaveQuotationSettingsDto,
 } from './quotations.dto';
 import { QuotationsService } from './quotations.service';
 const Private = () =>
@@ -41,6 +45,26 @@ export class PublicQuotationsController {
 @Roles(...SALES_ROLES)
 export class QuotationsController {
   constructor(private readonly service: QuotationsService) {}
+  @Get('settings') @Private() settings() {
+    return this.service.settings();
+  }
+  @Post('settings') @HttpCode(200) @Private() saveSettings(
+    @Body() dto: SaveQuotationSettingsDto,
+    @GetUser('sub') actor: string,
+  ) {
+    return this.service.saveSettings(dto, actor);
+  }
+  @Get('vehicle-options') @Private() vehicleOptions(
+    @Query() dto: QuotationVehicleSearchDto,
+  ) {
+    return this.service.vehicleOptions(dto);
+  }
+  @Post('manual') @Private() createManual(
+    @Body() dto: CreateManualQuotationDto,
+    @GetUser('sub') actor: string,
+  ) {
+    return this.service.createManual(dto, actor);
+  }
   @Get() @Private() list(@Query() dto: QuotationPageDto) {
     return this.service.list(dto);
   }
@@ -74,5 +98,19 @@ export class QuotationsController {
       'Content-Disposition': `attachment; filename="quotation-${id}-r${revision.number}.pdf"`,
     });
     res.send(revision.pdf);
+  }
+  @Get(':id/revisions/:revisionId/xlsx') @Private() async downloadXlsx(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('revisionId', new ParseUUIDPipe()) revisionId: string,
+    @Res() res: Response,
+  ) {
+    const revision = await this.service.downloadXlsx(id, revisionId);
+    res.set({
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="quotation-${id}-r${revision.number}.xlsx"`,
+    });
+    res.send(revision.xlsx);
   }
 }

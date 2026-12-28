@@ -9,18 +9,34 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // CAR Design Tokens
+        // CarPal green dealership palette
         primary: {
-          bg: '#F3F6FA',
-          text: '#10243A',
-          muted: '#64748B',
-          accent: '#2864FF',
-          surface: '#EAF0FF',
-          sand: '#F0F4FA',
-          border: '#E2E8F0',
-          dark: '#0B1A2C',
-          hover: '#1D4ED8',
+          bg: '#F3F8EF',
+          text: '#151B17',
+          muted: '#68716A',
+          accent: '#1F6B3A',
+          leaf: '#4CAF50',
+          surface: '#EAF5E3',
+          sand: '#F7FBF4',
+          border: '#DCEBD5',
+          dark: '#0B2E1A',
+          hover: '#174A29',
         },
+        forest: {
+          DEFAULT: '#0B2E1A',
+          800: '#123D24',
+          700: '#1F4D2B',
+          600: '#2A5D35',
+        },
+        lime: {
+          DEFAULT: '#C8FF19',
+          100: '#F2FFD1',
+          200: '#E8FFA3',
+          300: '#D9FF6B',
+          400: '#C8FF19',
+          500: '#B4E800',
+        },
+        moss: '#4CAF50',
         white: '#FFFFFF',
       },
       fontFamily: {

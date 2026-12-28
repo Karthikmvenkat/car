@@ -44,7 +44,7 @@ Unpublished/deleted car; cross-car colour; double clicks and network retry; stal
 - **FR-005**: Paginate request rows, filter status, retain accessible desktop/mobile workflows, and preserve existing visual styles and unrelated workflows.
 - **FR-006**: Quote money is INR, represented to exact paise, with 1-20 charge/discount rows, bounded descriptions, nonnegative amounts and a positive calculated final total. Do not infer tax rates or reuse listing currency/price as approved quote amounts.
 - **FR-007**: Require explicit review confirmation and freshness/version checking before creating each immutable PDF revision. Atomically persist revision, progress version and audit. Download bytes are checksum verified.
-- **FR-008**: No automatic email, payment collection, bank instructions or stock promise. Staff contact customers personally. Sample document supplies layout inspiration only; its customer, bank, prices and corporate details are not fixtures/defaults.
+- **FR-008**: No automatic email, payment collection or stock promise. Staff contact customers personally. As explicitly authorised on 2026-10-23, reuse the reference logo and corporate/banking/registration details as editable staff-reviewed defaults. Its original customer details and vehicle prices are never application defaults or test fixtures.
 - **FR-009**: Extend synthetic API/database and desktop/mobile end-to-end verification. Preview minimal UI additions before implementation.
 
 ### Key Entities
@@ -60,4 +60,18 @@ Unpublished/deleted car; cross-car colour; double clicks and network retry; stal
 - **SC-004**: Repeated identical submissions create one request and historical PDF downloads remain byte-identical.
 
 ## Assumptions
-INR quotations, English-first document layout, no automated tax policy. Seller details and customer name/location are entered by staff; optional banking block is omitted from this first workflow. Existing sales permissions apply. Requests do not require an account. Staff record contact/closure manually. No production migration, real customer import or deployment is implied.
+INR quotations, English-first document layout, no automated tax policy. Customer name/location and final pricing are entered by staff. Seller/company and banking details are prefilled from the operator-approved reference and remain editable before review; an optional PNG/JPEG car photo is uploaded by staff. Existing sales permissions apply. Requests do not require an account. Staff record contact/closure manually. No production migration, real customer import or deployment is implied.
+
+
+## Reference template revision - 2026-10-23
+Template version 2 follows the sample: centred logo and proforma heading, customer/reference/date area, left vehicle/photo/delivery summary, right price breakdown, notes/banking columns, company address/registration footer. Ordinary quotes fit one A4 page; longer content paginates without clipping. Old revision PDF bytes are unchanged. Staff photo input is bounded to 512 KB PNG/JPEG and 16 megapixels, re-encoded to a metadata-free JPEG. No remote image URLs are fetched. The sample vehicle photo is used only in the illustrative preview; it is not a default for other cars.
+
+
+## Shared common details - 2026-10-23
+- FR-010: Authorised sales employees can save and edit one operator-wide quotation profile: issuer name/address/contact, banking credentials, company registration, default terms, and validity of 1..90 calendar days. Values persist in PostgreSQL and are reused across staff sessions/devices.
+- New quotation drafts load the latest saved profile. An existing revision retains its reviewed values; an explicit Apply saved common details action updates only common fields and validity in the unsaved draft. Customer details, car/photo and price rows are preserved. Historical PDF bytes never change.
+- Profile updates require current persisted sales permission, an optimistic expectedVersion and an atomic metadata-only audit. Concurrent stale saves return 409. Unsaved bootstrap company details use the previously operator-approved reference as suggestions; company contact must be supplied before first save.
+
+
+## Option 2 PDF design - 2026-10-23
+The operator supplied Toyota_Innova_HyCross_Quote_Design_Option_2.pdf as the replacement visual reference. Template version3 uses a navy company/quotation header, blue accent, vehicle/delivery card, customer/details card, three-column cost table (component/inclusions/amount), striped rows, dark total band, payment/terms panels and company/page footers. Display only snapshotted car facts and reviewed prices; do not infer tax rates, delivery promises or example customer data. Preserve shared settings, optional photo and immutable historical PDFs.

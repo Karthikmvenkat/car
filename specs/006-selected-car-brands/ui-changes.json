@@ -1,0 +1,23 @@
+{
+  "purpose": "Operator-approved configurable Add Car brand allowlist; preserve other UI",
+  "files": [
+    {
+      "path": "apps/web/app/admin/brands/page.tsx",
+      "reason": "Show and configure only administrator-selected Add Car brands",
+      "baselineSha256": "2fbfbc0d0a614d4143507d115fd60eebb559d8eee5174dd45cb9e1201209bfe8",
+      "sha256": "1beef6e7e3a509bfc650df077c8e6995c5945f2ded89369082e4a441c7112e11"
+    },
+    {
+      "path": "apps/web/app/admin/vehicles/new/page.tsx",
+      "reason": "Show and configure only administrator-selected Add Car brands",
+      "baselineSha256": "ed4cc144a4d131a3f86da51d501fc6e055289cf4932f618f157accc885650454",
+      "sha256": "b622b26e9718e6de9ed2d2cf7db03630b3cc6f2b1207bf84ecddf9716e433ee3"
+    },
+    {
+      "path": "apps/web/components/admin/VehicleBrandSelection.tsx",
+      "reason": "Persisted allowed-brand selection dialog",
+      "added": true,
+      "sha256": "348a94c730262d10dfe875d300987ccb5a7ecb93d59e0fb4c05de53247825501"
+    }
+  ]
+}

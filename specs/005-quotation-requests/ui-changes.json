@@ -24,13 +24,19 @@
       "path": "apps/web/components/vehicles/QuotationRequest.tsx",
       "reason": "Quotation request/customer dialog or authorized sales workflow",
       "added": true,
-      "sha256": "1d9cebacac19ca233e69fdd1214d1d7c485d2d78353b1544ce344fe3d3002863"
+      "sha256": "23e625c4b4217f0292340c6278f056fdc9e8833ff0a6ef7859bda557a685946b"
     },
     {
       "path": "apps/web/app/admin/quotations/page.tsx",
       "reason": "Quotation request/customer dialog or authorized sales workflow",
       "added": true,
-      "sha256": "9745e8627089eccf4cf025dd7ad1ad5d92441e241c8b3aa8f712fae57833e62d"
+      "sha256": "05e737d51e861bf1dd03afb7f21a589514e3cc8ac241cae6e7ba10677c23d506"
+    },
+    {
+      "path": "apps/web/components/admin/QuotationCommonSettings.tsx",
+      "reason": "Reusable staff-managed quotation company settings",
+      "added": true,
+      "sha256": "c169284c66399257ce4f5e544d92c7e67fa5a8075be0f7e754e782a342e744f8"
     }
   ]
 }

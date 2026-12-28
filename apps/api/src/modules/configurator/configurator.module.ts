@@ -3,6 +3,7 @@ import { ConfiguratorAdminController } from './configurator-admin.controller';
 import { ConfiguratorPublicController } from './configurator-public.controller';
 import { ConfiguratorAdminService } from './configurator-admin.service';
 import { ConfiguratorPublicService } from './configurator-public.service';
+import { PriceListService } from './price-list.service';
 import { StorageService } from './storage/storage.service';
 import { PipelineService } from './pipeline/pipeline.service';
 import { JobQueueService } from './pipeline/job-queue.service';
@@ -21,6 +22,7 @@ import { OpenAIImageProvider } from './images/openai-image.provider';
     JobQueueService,
     ConfiguratorAdminService,
     ConfiguratorPublicService,
+    PriceListService,
   ],
   exports: [StorageService],
 })

@@ -8,6 +8,7 @@ import { SaveConfigurationDto } from './dto/configurator.dto';
 import { AI_DISCLAIMER } from './pipeline/pipeline.service';
 import { fullSizePhoto } from './images/photo-quality';
 import { PUBLIC_VEHICLE_VISIBILITY } from '../../common/public-vehicle-visibility';
+import { publicVehicleLocations } from '../locations/location-policy';
 
 /** Public, read-only view of published vehicles. Never exposes unapproved assets. */
 @Injectable()
@@ -17,14 +18,21 @@ export class ConfiguratorPublicService {
     private readonly admin: ConfiguratorAdminService,
   ) {}
 
-  async listPublished() {
+  async listPublished(locationId?: string) {
+    if (locationId !== undefined) {
+      if (typeof locationId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(locationId)) throw new BadRequestException('Invalid location');
+      if (!await this.prisma.location.findFirst({ where: { id: locationId, active: true }, select: { id: true } })) throw new NotFoundException('Location unavailable. Choose another location.');
+    }
     const vehicles = await this.prisma.vehicle.findMany({
-      where: PUBLIC_VEHICLE_VISIBILITY,
+      where: { ...PUBLIC_VEHICLE_VISIBILITY, ...(locationId ? { OR: [{ locations: { some: { id: locationId, active: true } } }, { location: { is: { id: locationId, active: true } } }] } : {}) },
       include: {
+        locations: { where: { active: true }, select: { id: true, name: true, city: true } },
+        location: { select: { id: true, name: true, city: true, active: true } },
         brand: { select: { name: true } },
         model: { select: { name: true } },
         images: { orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }], take: 1, select: { url: true } },
-        colours: { where: { availabilityStatus: { not: 'DISCONTINUED' } }, orderBy: { sortOrder: 'asc' }, take: 1 },
+        colours: { where: { availabilityStatus: { not: 'DISCONTINUED' } }, orderBy: { sortOrder: 'asc' } },
+        features: { select: { name: true } },
         assets: {
           where: { assetType: { in: ['THUMBNAIL', 'AI_PREVIEW'] } },
           select: { assetType: true, assetUrl: true, label: true, identityVerificationStatus: true },
@@ -44,7 +52,14 @@ export class ConfiguratorPublicService {
           id: v.id, price: v.price, currency: v.currency, bodyStyle: v.bodyStyle,
           fuelType: v.fuelType, transmission: v.transmission, mileage: v.mileage,
           condition: v.condition.toLowerCase(), featured: v.featured,
+          drivetrain: v.drivetrain,
+          exteriorColor: v.exteriorColor,
+          interiorColor: v.interiorColor,
+          specifications: v.specifications ?? null,
+          features: v.features.map((feature) => feature.name),
+          colours: v.colours.map((c) => ({ name: c.name, hex: c.previewHex, finish: c.finish })),
           createdAt: v.createdAt, updatedAt: v.updatedAt,
+          locations: publicVehicleLocations(v),
           has3d: !!web, imageUrl: fullSizePhoto(photo ?? thumb?.assetUrl ?? v.images[0]?.url ?? ai?.assetUrl), imageIsAiGenerated: !photo && !thumb && !v.images[0] && !!ai,
         };
       }),
@@ -55,6 +70,8 @@ export class ConfiguratorPublicService {
     const v = await this.prisma.vehicle.findFirst({
       where: { slug, ...PUBLIC_VEHICLE_VISIBILITY },
       include: {
+        locations: { where: { active: true }, select: { id: true, name: true, city: true } },
+        location: { select: { id: true, name: true, city: true, active: true } },
         brand: true,
         model: true,
         images: { orderBy: { order: 'asc' }, select: { id: true, url: true, alt: true } },
@@ -87,6 +104,7 @@ export class ConfiguratorPublicService {
 
     return {
       id: v.id,
+      locations: publicVehicleLocations(v),
       slug: v.slug,
       make: v.brand.name,
       model: v.model.name,

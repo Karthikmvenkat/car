@@ -5,6 +5,7 @@ const create = () => ({
   vehicleSlug: 'e2e-aster',
   phone: '9876500201',
   email: 'api-quotation@e2e.invalid',
+  registrationState: 'TN',
   consent: true,
 });
 const quotation = () => ({
@@ -22,6 +23,100 @@ const quotation = () => ({
     { label: 'Discount', kind: 'DISCOUNT', amountPaise: 25 },
   ],
 });
+test('common quotation settings persist, enforce sales permissions and reject stale concurrent edits', async ({
+  request,
+  db,
+}) => {
+  expect((await request.get(apiURL + '/quotations/settings')).status()).toBe(
+    401,
+  );
+  for (const role of [
+    'INVENTORY_MANAGER',
+    'CONTENT_EDITOR',
+    'ANALYST',
+    'CUSTOMER',
+  ]) {
+    const session = await login(request, role);
+    const headers = { Authorization: `Bearer ${session.token}` };
+    expect(
+      (
+        await request.get(apiURL + '/quotations/settings', { headers })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await request.post(apiURL + '/quotations/settings', {
+          headers,
+          data: {},
+        })
+      ).status(),
+    ).toBe(403);
+  }
+  const session = await login(request, 'SALES_MANAGER');
+  const headers = { Authorization: `Bearer ${session.token}` };
+  const initial = await request.get(apiURL + '/quotations/settings', {
+    headers,
+  });
+  expect(initial.status()).toBe(200);
+  expect(initial.headers()['cache-control']).toContain('no-store');
+  const current = await initial.json();
+  const data = {
+    expectedVersion: current.version,
+    issuerName: 'Synthetic shared company',
+    issuerAddress: 'Synthetic shared address',
+    issuerContact: 'sales@example.invalid',
+    bankingDetails: 'TEST ACCOUNT - NOT PAYABLE',
+    companyRegistration: 'TEST REGISTRATION',
+    terms: 'Synthetic shared terms',
+    validForDays: 14,
+  };
+  for (const patch of [
+    { validForDays: '14' },
+    { validForDays: 0 },
+    { validForDays: 91 },
+    { expectedVersion: String(current.version) },
+    { customerName: 'Forbidden' },
+    { bankingDetails: 'x'.repeat(1001) },
+  ]) {
+    expect(
+      (
+        await request.post(apiURL + '/quotations/settings', {
+          headers,
+          data: { ...data, ...patch },
+        })
+      ).status(),
+    ).toBe(400);
+  }
+  const results = await Promise.all([
+    request.post(apiURL + '/quotations/settings', { headers, data }),
+    request.post(apiURL + '/quotations/settings', {
+      headers,
+      data: { ...data, issuerName: 'Concurrent synthetic company' },
+    }),
+  ]);
+  expect(results.map((r) => r.status()).sort()).toEqual([200, 409]);
+  const record = await db.quotationSettings.findUniqueOrThrow({
+    where: { id: 'default' },
+  });
+  expect(record.version).toBe(current.version + 1);
+  const other = await login(request, 'SUPER_ADMIN');
+  const saved = await (
+    await request.get(apiURL + '/quotations/settings', {
+      headers: { Authorization: `Bearer ${other.token}` },
+    })
+  ).json();
+  expect(saved).toMatchObject({
+    bankingDetails: data.bankingDetails,
+    validForDays: 14,
+    configured: true,
+    version: record.version,
+  });
+  const audit = await db.auditLog.findFirstOrThrow({
+    where: { action: 'QUOTATION_SETTINGS_UPDATED' },
+    orderBy: { createdAt: 'desc' },
+  });
+  expect(audit.metadata).toEqual({ version: record.version });
+});
 test('quotation public requests validate, replay, protect contacts and enforce persistent limits', async ({
   request,
   db,
@@ -33,9 +128,10 @@ test('quotation public requests validate, replay, protect contacts and enforce p
   const body = await first.json();
   expect(Object.keys(body).sort()).toEqual(['message', 'reference']);
   expect((await (await post()).json()).reference).toBe(body.reference);
-  expect(
-    await db.quotationRequest.count({ where: { requestKey: data.requestKey } }),
-  ).toBe(1);
+  const stored = await db.quotationRequest.findFirstOrThrow({
+    where: { requestKey: data.requestKey },
+  });
+  expect(stored.registrationState).toBe('TN');
   expect(
     (
       await (
@@ -57,6 +153,7 @@ test('quotation public requests validate, replay, protect contacts and enforce p
     { consent: false },
     { phone: 9876500000 },
     { price: 100 },
+    { registrationState: 'KA' },
     { colourId: 'other-car-colour' },
     { vehicleSlug: 'e2e-unpublished' },
     { vehicleSlug: 'e2e-reserved' },

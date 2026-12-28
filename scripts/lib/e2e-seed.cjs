@@ -17,6 +17,8 @@ async function seedE2e(env, publicRoot) {
     await fs.mkdir(publicRoot, { recursive: true });
     await sharp({ create: { width: 640, height: 360, channels: 3, background: '#376a94' } }).png().toFile(path.join(publicRoot, 'e2e-car.png'));
     const brand = await db.brand.create({ data: { id: 'e2e-brand', name: 'E2E Motors', slug: 'e2e-motors' } });
+    await db.location.create({ data: { id: 'e2e-location', name: 'E2E Test City', city: 'E2E City', address: '', country: 'IN', timezone: 'Asia/Kolkata' } });
+    await db.vehicleBrandSelection.create({ data: { id: 'default', brandNames: ['E2E Motors'], version: 1, updatedById: 'e2e-super_admin' } });
     for (const [i, name] of ['Aster','Boreal','Cedar','Unpublished','Reserved'].entries()) {
       const model = await db.model.create({ data: { id: `e2e-model-${i}`, brandId: brand.id, name, slug: name.toLowerCase() } });
       const published = i !== 3;

@@ -21,3 +21,18 @@
 - [x] T010 Render and inspect synthetic normal/long PDFs, run relevant checks and full regression; record results and explicit UI fingerprints in specs/005-quotation-requests/verification.md.
 
 Dependencies: T001->T002->T003/T005->T004/T006->T007->T008->T009->T010. Backend/frontend tasks can be parallel by file after contracts, executed sequentially here. MVP US1+US2 receives requests; complete requested delivery also requires US3. Independent tests specified in spec.md. All tasks follow checkbox/ID/story/path format.
+
+## Reference-model follow-up - 2026-10-23
+- [x] T011 Match the reference two-column quotation layout and package its logo with licensed bold font.
+- [x] T012 Reuse operator-authorised corporate/banking defaults; add editable review fields and validated optional car photo.
+- [x] T013 Preserve old revision PDFs; verify normal/long rendering, image validation and desktop/mobile preparation/download.
+
+## Reusable common details follow-up - 2026-10-23
+- [x] T014 Add singleton settings schema/migration, typed strict DTO, sales-only GET/save and optimistic audited persistence.
+- [x] T015 Add common-details editor and latest-profile reuse/apply action; move bootstrap business values out of frontend defaults.
+- [x] T016 Verify permissions, persistence, stale concurrency, audit rollback, desktop/mobile save-edit-reuse, customer/price preservation and immutable old PDFs.
+- [x] T017 Apply only to the existing isolated local preview and verify its common-details editor. No cloud migration or deployment.
+
+## Option 2 design follow-up - 2026-10-23
+- [x] T018 Replace PDF layout with the supplied navy/blue card-and-table design; preserve exact amounts and existing inputs/common settings.
+- [x] T019 Render/inspect normal and long PDFs, run staff generation/download checks, and enable template3 in the isolated local preview.

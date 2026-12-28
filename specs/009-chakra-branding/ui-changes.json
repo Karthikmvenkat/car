@@ -1,0 +1,232 @@
+{
+  "purpose": "Requested Chakra Associates rebrand without layout/workflow redesign",
+  "files": [
+    {
+      "path": "apps/web/components/layout/Navbar.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "496ad42ef8322e24d5cdaca3ea1857d539364cc42158e515da2aac10049d19c9",
+      "baselineSha256": "f1fe205cbaef66fdc9dc197e5762ec56f75bd4095677b99eff1408039450b3f8",
+      "previousSha256": "75063afbc7cbefaab87216c42d7c5d23badec74db1c277c2e41a5d9a0a8bd9d6"
+    },
+    {
+      "path": "apps/web/components/layout/Footer.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "175dc00eb75dc729b4ebb91bfe263f2582be2c5b6670632b0f5b934910aa8bca",
+      "baselineSha256": "7afaa84a697bc88eb6adf917886de79f53f6fe4b814a3e8784c18b92a83a7f13",
+      "previousSha256": "dac03cb40126a4a5d14aa3b5f1f60346cc3af7e4327d560a98cab4b60293201e"
+    },
+    {
+      "path": "apps/web/app/admin/layout.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "69dd6ffb72703673c9dd3d1c521d9069b271c0a61c6b4bc9934ea4e50a9a47f4",
+      "baselineSha256": "9b68e63e8fb39d9122143e6a1c0ac1ac95aa57e07e46a36783ca2d80fb0c0307",
+      "previousSha256": "3035c7e6b99e26165e8260ef3fbea57604b469ebbe0ba4f2cd7cd9d46e3fb6c3"
+    },
+    {
+      "path": "apps/web/app/admin/login/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "c2523b732701cb9705f72c4669cc3b066ffeeeb52353135e2befbce8e54731e5",
+      "baselineSha256": "9f3aff3ebcbf9a7fc30d35a041edce37bd9639272eaed24d2662b1ca2cad913b",
+      "previousSha256": "5ab3852321fe9b6f241ef7aabd2350cb664505d7e2efaab2af0aa2a9b5cdd33f"
+    },
+    {
+      "path": "apps/web/app/layout.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "037e04d31f497c79c6577397cccf378ff441e85e2eb43cf6c7b69c828cb45380",
+      "baselineSha256": "5e9859d7daf2f106938c19c2c616fcf932aa8602711186b256810982e20c6b73",
+      "previousSha256": "6a52e12be5cbe0fa862f7ab55fa03a0ac12e9ac7a609fb8d8054acb0f626453a"
+    },
+    {
+      "path": "apps/web/app/about/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "cd84d9a08593d9c33c4804fa013641ddccbb9da43922db066d095c54029b91e3",
+      "baselineSha256": "21d60fe75e3eeea681a703f3127859b71f87fa4bd1672572c509eb4d81678525"
+    },
+    {
+      "path": "apps/web/app/admin/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "62a79237d40c24b8bc82fb0729347e4d8d5f5126bf84cc1763b22c12bb7f5ff3",
+      "baselineSha256": "488bcee16a7efe5d340fe2a35e34efb6fd63795b58f285ca4480511ca6b503b8",
+      "previousSha256": "7059ee61ffc356e79c56869c5fe2c457daf1de217ba11b86199aec8d6574dcc9"
+    },
+    {
+      "path": "apps/web/app/contact/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "2d43fe868d71c410a94599183b69c2f70d2a9e82b199bac40ff66ef5d846c952",
+      "baselineSha256": "a991834ea6f3be663627df93aaa68356e2ab1bd732e5943a671f22301f99e581"
+    },
+    {
+      "path": "apps/web/app/faq/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "5d1e39524ffa979cf3f48efc3a768c042ac43da07f0eac29d64db11e604166ec",
+      "baselineSha256": "601ad5c6fa6061f7b39ce3a6556ccb3572a6cbd6b8587bfa617fb117b2a2663a"
+    },
+    {
+      "path": "apps/web/app/finance/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "121c48cd623e6092545fb9400f2b1f018e449096247a64e560d999c71cffe728",
+      "baselineSha256": "f371afa47e9154cc7dcdba43041bd67e2f55f9323aa231bd4d68425fd11c8e75"
+    },
+    {
+      "path": "apps/web/app/get-started/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "f808ce38498ceeec446c9cc7c9a1892576896b8164318ae206c2fa146726cac5",
+      "baselineSha256": "fb3fc6c624fd7450255acee15f84c448fe987797c9f629faef42f8723f5ed6a2"
+    },
+    {
+      "path": "apps/web/app/how-it-works/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "773906f20418a4c4321a842a21ae1757f4288264e54d17819a551a89521124cd",
+      "baselineSha256": "50d6ea0923de721fd4d5a6b85a71479187946f6ed47bcb828a5e13635345244b"
+    },
+    {
+      "path": "apps/web/app/privacy/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "d9f5b0d9d45a94b580c27d449ddb68bede14cabacd10fb7115654b0bd5bf30f1",
+      "baselineSha256": "6e9f74282dc958270d96106fb1f2eb37f32576546edb1168026a2780e26b0e97"
+    },
+    {
+      "path": "apps/web/app/register/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "cac8357ceeec3be46f227aa51ab835a0dd9c7cc5e758753b773d9ab8a750c452",
+      "baselineSha256": "1d5d21bd79e3577e4330ea2a35288e5052b92e98fd96331c6e63ecb1e71e28d0"
+    },
+    {
+      "path": "apps/web/app/sell/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "03041c76d0f26cdd66f440a9aa98302362b2a9e0d39dee61fa60576f63d1cc74",
+      "baselineSha256": "4d82fdc63f3d4964579eec3a62fd2e34c37f4d1408e4b0351235eab83e4433fa"
+    },
+    {
+      "path": "apps/web/app/signin/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "20a11771a3360fe5b739d33944f61cb95205a22a5b925e442191e93cf5b306e0",
+      "baselineSha256": "c820cdb3ae2cc593f2a1b258e49e3a518f604f069d48977ca066282c9fd5b54a"
+    },
+    {
+      "path": "apps/web/app/stories/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "017b147ea785f0d9804d7864047892025c6b5a7f2e2d891754fb74aab41739b0",
+      "baselineSha256": "85195249022731b0a5678b3f4b7e5187a4255284fed4bd91eb2cbf40a866aa83"
+    },
+    {
+      "path": "apps/web/app/terms/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "7305601a0daa960f3534371cd5d30fe911a8bb317d70b178171f9975051aa3cf",
+      "baselineSha256": "1437fcf76ff9bc6a2ffddd7a65dc8a16cb2b309252084c9bbeb31447788777d8"
+    },
+    {
+      "path": "apps/web/app/admin/content/page.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "e39ca67e317138600b717db14f0d97c393d720196396606ce146094fbc8b8768",
+      "baselineSha256": "58674808528a676a9dbcf64dc7b04e140df3051f2b2dd88038735db8c8fc53d1"
+    },
+    {
+      "path": "apps/web/components/configurator/admin-ui.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "1577ad47e3bd8c96a43fdfbec203d593e16ab51b1d6eddf308f19032c4e4b642",
+      "baselineSha256": "6563d2846ea873065fd0e6157d4b9b5b6c04467328b3cd4d519e83e5c5eaa355"
+    },
+    {
+      "path": "apps/web/components/home/CtaBanner.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "2a67dc1985ef079eb4f38e4f1ddd2431d64cecb6293adaa3ffaa15fed583da47",
+      "baselineSha256": "55b9d080d1209dff68043e0624999332f36fa8b92c2f18507581ce87bf81418d"
+    },
+    {
+      "path": "apps/web/components/home/ExploreCollection.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "6b2e3b0e4a8f820d536b26cbfebcc11397512997d14f9b22f099b052ac94fd3b",
+      "baselineSha256": "f07b295ef177404d588a3db5628d213ebc9d9e028faaf597d4b286d4dec14d7e"
+    },
+    {
+      "path": "apps/web/components/home/Hero.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "305ce192add0a3fb197bf4c6904ec75211613e4d06008438b8a72fffc68750bb",
+      "baselineSha256": "417baef80655a565336393d37721982d8109e5e83c04ee79447b62d50a159a3f"
+    },
+    {
+      "path": "apps/web/components/home/HowItWorks.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "dae621b19efdc30d7d2e7b0f066603dc7fbc27aac6c5eb42942d639ae5f648dc",
+      "baselineSha256": "96ad53f37ebe0329063ad811cef7c464771cfdc3d91b35ff06848b62c3267471"
+    },
+    {
+      "path": "apps/web/components/home/TrustSection.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "4a16f36e7d176301aaee1765cec6f068c85847916e2542f65cf5e87c5f7d9dca",
+      "baselineSha256": "455de1f90d3bb9f5c637bc48f03fee66fdd2f8a8c027206f4217dc1f2064d147"
+    },
+    {
+      "path": "apps/web/components/vehicles/PublicConfigurator.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "06c315d0580a977fc5b45cbdbe6fc0dd231fec46aa853762df4479e405026ef0",
+      "baselineSha256": "9974df682121351bcb14272381cb9a0f73c3859313579f163cb17f93036dfdcf",
+      "previousSha256": "c846dc8a5ba47a342907fcac31d3ae2e985ffbc6c846b9f8cc60972f492db0fd"
+    },
+    {
+      "path": "apps/web/components/vehicles/QuotationRequest.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "57d6ba538837dd8ec6e9f4d9ae2d9a956b07b7d39593c1d5b10536ea2b8612fd",
+      "added": true,
+      "previousSha256": "23e625c4b4217f0292340c6278f056fdc9e8833ff0a6ef7859bda557a685946b"
+    },
+    {
+      "path": "apps/web/contexts/SiteBrandingContext.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "c4c98bb249604c3603858323509b23d1f8f7fe746b2bb2711283c11f1f95db45",
+      "added": true,
+      "previousSha256": "fe1c4cf976e2ca7635589a22bdf93f1ee0cee037e6264f3c4350034f56e7d608"
+    },
+    {
+      "path": "apps/web/components/admin/SiteBrandingSettings.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "1492940af39d5c57ed1c91f2cb0b253d6923d3b53b75956c2564281e06f26f9c",
+      "added": true,
+      "previousSha256": "45bf849033322c7960ebc9c336b49721752c1b73faf2337e06c354a49428d6cc"
+    },
+    {
+      "path": "apps/web/tailwind.config.ts",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "6ff09a83dc575b5e939a5d3847d0ff57cc562f913cac2629c0d2b5bbb76fbb3d",
+      "baselineSha256": "d6f052e32703edeb89fec6ca4a5d3d73288d6181ba3e16a10ea032ea2cc72ebe"
+    },
+    {
+      "path": "apps/web/app/globals.css",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "e9d21a74733e397e7d2a27c3166ed2f7ec76efad27b7cf11e07c22a2809deca8",
+      "baselineSha256": "193afe29695c7172aad37ff70f9546ff79d878d878a189c2955fca94d6d8d6d5"
+    },
+    {
+      "path": "apps/web/components/home/Spotlight.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "17d0b8af4a673e5c02a42c3a32e60fd06a5d15843f2abfb20b374dbea59a5c06",
+      "baselineSha256": "73bf188fd9fef3ca7d9801bf246ecd74183a59eb47263f429b3a0968f3168259"
+    },
+    {
+      "path": "apps/web/public/branding/chakra-icon.svg",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "dd82d4d2bc904fa73296d55a791bdccdb14f1e037cb9c0a31dfee45f451adeeb",
+      "added": true
+    },
+    {
+      "path": "apps/web/public/branding/carpal-icon.svg",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "dd82d4d2bc904fa73296d55a791bdccdb14f1e037cb9c0a31dfee45f451adeeb",
+      "added": true,
+      "previousSha256": "858e06a816c3c0757b90d3d5ab2f46cd6dcd73958fa647fe0bf41a8037cbce6c"
+    },
+    {
+      "path": "apps/web/components/layout/BrandLogo.tsx",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "0f36c962761e3f66a5cbd44ff95eb0006aa68b3c99eb581ab1756caf0259dbd1",
+      "added": true
+    },
+    {
+      "path": "apps/web/public/branding/chakra-associates-logo.jpg",
+      "reason": "User-supplied Chakra Associates logo, brand naming and green theme",
+      "sha256": "b0e0c5e13489cec3cf372dc376b4e272f59ba5962c88c585470cd420ab01f1e8",
+      "added": true
+    }
+  ]
+}

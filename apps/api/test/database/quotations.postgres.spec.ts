@@ -43,6 +43,7 @@ describe('Real PostgreSQL quotation invariants', () => {
     await db.$connect();
   });
   beforeEach(async () => {
+    await db.quotationSettings.deleteMany();
     await db.quotationRevision.deleteMany();
     await db.quotationRequest.deleteMany();
     await db.quotationThrottle.deleteMany();
@@ -101,6 +102,83 @@ describe('Real PostgreSQL quotation invariants', () => {
         publicationStatus: 'PUBLISHED',
       },
     });
+  });
+  it('persists shared settings with optimistic versions and current sales identity', async () => {
+    const values = {
+      issuerName: 'Synthetic shared issuer',
+      issuerAddress: 'Synthetic shared address',
+      issuerContact: 'sales@example.invalid',
+      bankingDetails: 'TEST ONLY',
+      companyRegistration: 'TEST REGISTRATION',
+      terms: 'Synthetic terms',
+      validForDays: 14,
+      expectedVersion: 0,
+    };
+    expect(await service.settings()).toMatchObject({
+      version: 0,
+      configured: false,
+    });
+    await service.saveSettings(values, 'quote-sales');
+    expect(await service.settings()).toMatchObject({
+      issuerName: values.issuerName,
+      version: 1,
+      configured: true,
+    });
+    await expect(service.saveSettings(values, 'quote-sales')).rejects.toThrow(
+      'Common quotation details changed',
+    );
+    await db.user.update({
+      where: { id: 'quote-sales' },
+      data: { status: 'SUSPENDED' },
+    });
+    await expect(
+      service.saveSettings({ ...values, expectedVersion: 1 }, 'quote-sales'),
+    ).rejects.toThrow();
+    expect(await db.quotationSettings.count()).toBe(1);
+    expect((await service.settings()).version).toBe(1);
+    expect(
+      await db.auditLog.count({
+        where: { action: 'QUOTATION_SETTINGS_UPDATED' },
+      }),
+    ).toBe(1);
+  });
+  it('rolls back common settings if their audit entry cannot be written', async () => {
+    const failing = new QuotationsService({
+      $transaction: (op: any, options: any) =>
+        db.$transaction(
+          (tx) =>
+            op(
+              new Proxy(tx, {
+                get(target, key) {
+                  if (key === 'auditLog')
+                    return {
+                      create: async () => {
+                        throw new Error('Synthetic audit failure');
+                      },
+                    };
+                  return Reflect.get(target, key);
+                },
+              }),
+            ),
+          options,
+        ),
+    } as PrismaService);
+    await expect(
+      failing.saveSettings(
+        {
+          issuerName: 'Synthetic',
+          issuerAddress: 'Synthetic address',
+          issuerContact: 'sales@example.invalid',
+          bankingDetails: '',
+          companyRegistration: '',
+          terms: 'Synthetic terms',
+          validForDays: 7,
+          expectedVersion: 0,
+        },
+        'quote-sales',
+      ),
+    ).rejects.toThrow('Synthetic audit failure');
+    expect(await db.quotationSettings.count()).toBe(0);
   });
   afterAll(async () => {
     await db.$disconnect();

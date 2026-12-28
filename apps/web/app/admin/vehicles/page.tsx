@@ -4,15 +4,61 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, assetUrl } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
+import { canManageConfigurator } from '@/lib/admin-auth';
 import type { AdminVehicleListItem } from '@/lib/configurator-types';
-import { IdentityBadge, JobStatusText, Notice, PipelineBadge, inputClass, smallBtn } from '@/components/configurator/admin-ui';
+import { Notice, inputClass, smallBtn } from '@/components/configurator/admin-ui';
+
+const isDraft = (v: AdminVehicleListItem) => v.publicationStatus === 'UNPUBLISHED';
 
 export default function AdminVehiclesPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [vehicles, setVehicles] = useState<AdminVehicleListItem[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [publication, setPublication] = useState('all');
+  const [deleting, setDeleting] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  async function deleteVehicle(vehicle: AdminVehicleListItem) {
+    if (!token || deleting || !canManageConfigurator(user?.role)) return;
+    if (!window.confirm(`Delete ${vehicle.year} ${vehicle.make} ${vehicle.model}? This permanently removes the car. Existing quotation PDFs will be retained.`)) return;
+    setDeleting(vehicle.id); setError(''); setNotice('');
+    try {
+      await api.delete(`/vehicles/${encodeURIComponent(vehicle.id)}`, token);
+      setVehicles(current => current?.filter(item => item.id !== vehicle.id) ?? null);
+      setSelected(current => current.filter(id => id !== vehicle.id));
+      setNotice(`${vehicle.year} ${vehicle.make} ${vehicle.model} deleted.`);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete car.');
+    } finally { setDeleting(''); }
+  }
+
+  async function deleteSelected() {
+    if (!token || bulkDeleting || selected.length === 0 || !canManageConfigurator(user?.role)) return;
+    const count = selected.length;
+    if (!window.confirm(`Delete ${count} selected vehicle${count === 1 ? '' : 's'}? This permanently removes them. Existing quotation PDFs will be retained.`)) return;
+    setBulkDeleting(true); setError(''); setNotice('');
+    try {
+      const result = await api.post<{ deleted: number; failed: { id: string; reason: string }[] }>(
+        '/vehicles/delete-many',
+        { ids: selected },
+        token,
+      );
+      setSelected([]);
+      const failed = result.failed ?? [];
+      if (failed.length === 0) {
+        setNotice(`${result.deleted} vehicle${result.deleted === 1 ? '' : 's'} deleted.`);
+      } else {
+        setNotice(`${result.deleted} deleted · ${failed.length} could not be deleted (${failed.map((f) => f.reason).join('; ')}).`);
+      }
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete selected cars.');
+    } finally { setBulkDeleting(false); }
+  }
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -24,17 +70,20 @@ export default function AdminVehiclesPage() {
     }
   }, [token]);
 
-  useEffect(() => {
-    load();
-    // Keep pipeline progress fresh while jobs are running.
-    const t = setInterval(load, 8000);
-    return () => clearInterval(t);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
+  const draftCount = (vehicles ?? []).filter(isDraft).length;
   const filtered = (vehicles ?? []).filter((v) => {
     const text = `${v.make} ${v.model} ${v.variant ?? ''} ${v.year}`.toLowerCase();
-    return text.includes(search.toLowerCase()) && (publication === 'all' || v.publicationStatus === publication);
+    const matchesStatus =
+      publication === 'all' || (publication === 'PUBLISHED' && v.publicationStatus === 'PUBLISHED') || (publication === 'UNPUBLISHED' && isDraft(v));
+    return text.includes(search.toLowerCase()) && matchesStatus;
   });
+  const manageAllowed = canManageConfigurator(user?.role);
+  const allSelected = filtered.length > 0 && filtered.every((v) => selected.includes(v.id));
+  const toggleAll = () => setSelected(allSelected ? [] : filtered.map((v) => v.id));
+  const toggleOne = (id: string) =>
+    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
 
   return (
     <div className="space-y-6">
@@ -42,7 +91,9 @@ export default function AdminVehiclesPage() {
         <div>
           <h1 className="text-heading-md font-semibold text-primary-text">Vehicle Inventory</h1>
           <p className="text-body-sm text-primary-muted">
-            {vehicles ? `${vehicles.length} vehicle(s) in the 3D configurator pipeline` : 'Loading…'}
+            {vehicles
+              ? `${vehicles.length} vehicle(s) in inventory${draftCount ? ` · ${draftCount} unpublished` : ''}`
+              : 'Loading…'}
           </p>
         </div>
         <Link href="/admin/vehicles/new" className="btn-primary inline-flex items-center gap-2">
@@ -54,6 +105,7 @@ export default function AdminVehiclesPage() {
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
+      {notice && <p role="status" className="text-green-700">{notice}</p>}
 
       <div className="flex flex-col sm:flex-row gap-3">
         <input className={inputClass} placeholder="Search make, model, variant…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -64,15 +116,41 @@ export default function AdminVehiclesPage() {
         </select>
       </div>
 
+      {manageAllowed && selected.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5">
+          <span className="text-body-sm font-medium text-red-800">{selected.length} selected</span>
+          <button
+            type="button"
+            onClick={() => void deleteSelected()}
+            disabled={bulkDeleting}
+            className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-3 py-1.5 text-body-sm font-medium text-white hover:bg-red-800 disabled:opacity-60"
+          >
+            {bulkDeleting ? 'Deleting…' : `Delete ${selected.length} selected`}
+          </button>
+          <button type="button" onClick={() => setSelected([])} disabled={bulkDeleting} className="text-body-sm text-red-700 underline disabled:opacity-60">
+            Clear selection
+          </button>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-body-sm">
             <thead className="bg-gray-50 text-caption uppercase tracking-wider text-primary-muted">
               <tr>
+                {manageAllowed && (
+                  <th className="px-3 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-red-600"
+                      checked={allSelected}
+                      disabled={filtered.length === 0}
+                      onChange={toggleAll}
+                      aria-label="Select all vehicles"
+                    />
+                  </th>
+                )}
                 <th className="text-left px-4 py-3 font-medium">Vehicle</th>
-                <th className="text-left px-4 py-3 font-medium">Pipeline</th>
-                <th className="text-left px-4 py-3 font-medium">3D model</th>
-                <th className="text-left px-4 py-3 font-medium">Latest job</th>
                 <th className="text-left px-4 py-3 font-medium">Site</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -80,13 +158,25 @@ export default function AdminVehiclesPage() {
             <tbody className="divide-y divide-gray-100">
               {vehicles && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-primary-muted">
+                  <td colSpan={manageAllowed ? 4 : 3} className="px-4 py-10 text-center text-primary-muted">
                     No vehicles yet. <Link href="/admin/vehicles/new" className="underline">Add the first one</Link>.
                   </td>
                 </tr>
               )}
               {filtered.map((v) => (
                 <tr key={v.id} className="hover:bg-gray-50">
+                  {manageAllowed && (
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-red-600"
+                        checked={selected.includes(v.id)}
+                        disabled={!!deleting || bulkDeleting}
+                        onChange={() => toggleOne(v.id)}
+                        aria-label={`Select ${v.year} ${v.make} ${v.model}`}
+                      />
+                    </td>
+                  )}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative w-16 h-11 rounded-md bg-gray-100 overflow-hidden flex-shrink-0">
@@ -104,30 +194,22 @@ export default function AdminVehiclesPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3"><PipelineBadge status={v.assetStatus} /></td>
-                  <td className="px-4 py-3"><IdentityBadge status={v.identity} /></td>
-                  <td className="px-4 py-3">
-                    {v.latestJob ? (
-                      <div className="space-y-1 min-w-[140px]">
-                        <JobStatusText status={v.latestJob.jobStatus} />
-                        <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                          <div className="h-full bg-primary-accent" style={{ width: `${v.latestJob.progress}%` }} />
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="text-caption text-primary-muted">—</span>
-                    )}
-                  </td>
                   <td className="px-4 py-3 text-caption">
                     {v.publicationStatus === 'PUBLISHED' ? (
-                      <Link href={`/configurator?vehicle=${v.slug}`} className="text-green-700 underline">Live</Link>
+                      <Link href={`/vehicles/${v.slug}`} className="text-green-700 underline">Live</Link>
                     ) : (
-                      <span className="text-primary-muted">Unpublished</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-1 font-medium text-amber-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
+                        Unpublished
+                      </span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     {v.make === 'Kia' && v.model === 'Sonet' && <Link href="/vehicles/2024-kia-sonet" className={`${smallBtn} mr-2`}>Colour preview</Link>}
-                    <Link href={`/admin/vehicles/pipeline?id=${v.id}`} className={smallBtn}>Review</Link>
+                    <Link href={`/admin/vehicles/pipeline?id=${v.id}`} className={smallBtn}>
+                      {isDraft(v) ? 'Review & publish' : 'Review'}
+                    </Link>
+                    {canManageConfigurator(user?.role) && <button type="button" className={`${smallBtn} ml-2 text-red-700`} disabled={!!deleting} aria-label={`Delete ${v.year} ${v.make} ${v.model}`} onClick={() => void deleteVehicle(v)}>{deleting === v.id ? 'Deleting…' : 'Delete'}</button>}
                   </td>
                 </tr>
               ))}

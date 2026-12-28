@@ -6,7 +6,11 @@ import {
   CreateQuotationDto,
   CreateQuotationRevisionDto,
 } from '../src/modules/quotations/quotations.dto';
-import { quotationTotal } from '../src/modules/quotations/quotation-pdf';
+import {
+  quotationTotal,
+  normalizeQuotationImage,
+} from '../src/modules/quotations/quotation-pdf';
+const sharp: typeof import('sharp').default = require('sharp');
 const request = () => ({
   requestKey: randomUUID(),
   vehicleSlug: 'synthetic-car',
@@ -22,6 +26,31 @@ const errors = (value: unknown) =>
     { whitelist: true, forbidNonWhitelisted: true },
   );
 describe('Quotation input and exact money rules', () => {
+  it('normalizes uploaded car photos and strips metadata before snapshotting', async () => {
+    const png = await sharp({
+      create: { width: 800, height: 400, channels: 3, background: '#eeeeee' },
+    })
+      .png()
+      .toBuffer();
+    const image = await normalizeQuotationImage(
+      'data:image/png;base64,' + png.toString('base64'),
+    );
+    const metadata = await sharp(
+      Buffer.from(image.split(',')[1], 'base64'),
+    ).metadata();
+    expect(metadata.format).toBe('jpeg');
+    expect(metadata.width).toBe(512);
+    expect(metadata.height).toBe(256);
+    expect(metadata.exif).toBeUndefined();
+    expect(await normalizeQuotationImage('')).toBe('');
+  });
+  it.each([
+    'https://example.invalid/car.jpg',
+    'data:image/svg+xml;base64,PHN2Zz4=',
+    'data:image/png;base64,YmFk',
+  ])('rejects unsafe or invalid photo %s', async (image) => {
+    await expect(normalizeQuotationImage(image)).rejects.toThrow();
+  });
   it('accepts required contacts and explicit boolean consent', async () =>
     expect(await errors(request())).toHaveLength(0));
   it.each([

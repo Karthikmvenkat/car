@@ -63,7 +63,7 @@ export function Spotlight({ vehicle }: { vehicle?: Vehicle }) {
         <span className="eyebrow flex items-center gap-2"><span aria-hidden="true" className="spotlight-dot h-2 w-2 rounded-full bg-primary-accent"/>In the spotlight</span>
         <span className="text-xs text-primary-muted">{vehicle ? 'Available to explore' : 'Discover our collection'}</span>
       </div>
-      <div className="spotlight-stage relative isolate aspect-[4/3] sm:aspect-[16/11] bg-[#F8FAFD] flex items-center justify-center p-4 overflow-hidden">
+      <div className="spotlight-stage relative isolate aspect-[4/3] sm:aspect-[16/11] bg-[#F7F9F1] flex items-center justify-center p-4 overflow-hidden">
         <div aria-hidden="true" className="spotlight-halo pointer-events-none absolute -z-10 w-[80%] aspect-square rounded-full"/>
         <div aria-hidden="true" className="spotlight-floor pointer-events-none absolute inset-x-[12%] bottom-[8%] h-[10%] rounded-[50%]"/>
         {vehicle ? <div className="spotlight-float w-full h-full relative"><img ref={image} data-spotlight-car src={imageUrl} alt={`${vehicle.make} ${vehicle.model}`} className="spotlight-car w-full h-full object-contain" fetchPriority="high"/></div>
@@ -71,7 +71,7 @@ export function Spotlight({ vehicle }: { vehicle?: Vehicle }) {
         <div data-spotlight-sweep aria-hidden="true" className="spotlight-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0"/>
       </div>
       {vehicle ? <Link data-spotlight-details href={vehicle.detailsHref!} className="flex items-center justify-between gap-3 p-5 sm:p-6 border-t border-primary-border hover:bg-primary-bg focus-visible:bg-primary-bg">
-        <div className="min-w-0"><p className="text-xs text-primary-muted mb-1">{vehicle.year} · {vehicle.variant}</p><h2 className="text-xl font-bold">{vehicle.make} {vehicle.model}</h2></div>
+        <div className="min-w-0"><p className="text-xs text-primary-muted mb-1">{vehicle.variant}</p><h2 className="text-xl font-bold">{vehicle.make} {vehicle.model}</h2></div>
         <div className="text-right shrink-0"><p className="text-sm font-semibold">{formatPrice(vehicle.price, vehicle.currency)}</p><span className="text-primary-accent text-xs">Explore this car <span className="spotlight-arrow inline-block">↗</span></span></div>
       </Link> : <div aria-hidden="true" className="h-[94px] border-t border-primary-border"/>}
     </div>

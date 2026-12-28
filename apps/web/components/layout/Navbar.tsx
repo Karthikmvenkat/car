@@ -1,16 +1,256 @@
 'use client';
 import Link from 'next/link';
+import { BrandLogo } from './BrandLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
+import { useSiteBranding } from '@/contexts/SiteBrandingContext';
 import { isStaffRole } from '@/lib/admin-auth';
-const links = [{href:'/vehicles',label:'Find a car'},{href:'/compare',label:'Compare'},{href:'/finance',label:'Finance'},{href:'/sell',label:'Sell your car'},{href:'/about',label:'About us'}];
+import { isVendorPortalPath } from '@/lib/vendor-auth';
+import { cn } from '@/lib/utils';
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/vehicles', label: 'Cars' },
+  { href: '/compare', label: 'Compare' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+];
+
+function HeartIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  );
+}
+
 export function Navbar() {
-  const pathname = usePathname(); const router = useRouter();
-  const { user, logout } = useAuth(); const { count } = useFavorites(); const [open, setOpen] = useState(false);
-  useEffect(() => { setOpen(false); }, [pathname]);
-  useEffect(() => { if (!open) return; const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation"]')?.focus(); } }; document.addEventListener('keydown', close); return () => document.removeEventListener('keydown', close); }, [open]);
-  if (pathname?.startsWith('/admin')) return null;
-  return <header className={"fixed inset-x-0 top-0 z-50 bg-white/95 backdrop-blur border-b border-primary-border "+(pathname==='/configurator'||/^\/vehicles\/[^/]+/.test(pathname||'')?'vehicle-nav':'')}><nav aria-label="Main navigation" className="container-main h-[var(--header-height)] flex items-center justify-between gap-5"><Link href="/" aria-label="CarPal home" className="flex items-center gap-2.5 font-heading text-2xl font-extrabold tracking-tight"><span className="flex items-center justify-center w-10 h-10 bg-primary-accent text-white rounded-xl"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m5 9 2-5h10l2 5M3 10h18v8H3zM5 18v3m14-3v3M6 13h2m8 0h2"/></svg></span>Car<span className="text-primary-accent -ml-2.5">Pal</span></Link><div className="hidden lg:flex items-center gap-7">{links.map(l=><Link aria-current={pathname===l.href?'page':undefined} key={l.href} href={l.href} className={`text-sm font-medium py-6 border-b-2 ${pathname===l.href?'border-primary-accent text-primary-accent':'border-transparent text-slate-600 hover:text-primary-accent'}`}>{l.label}</Link>)}</div><div className="hidden lg:flex items-center gap-4"><Link href="/favorites" className="text-sm text-slate-600" aria-label={`Saved cars, ${count}`}>♡ {count || 'Saved'}</Link>{user ? <details className="relative"><summary className="btn-primary text-sm !px-5 cursor-pointer list-none">My account ⌄</summary><div className="absolute right-0 top-full mt-3 w-52 surface p-2 shadow-lg"><Link href="/profile" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-bg">My profile</Link><Link href="/favorites" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-bg">Saved cars</Link>{isStaffRole(user.role)&&<Link href="/admin" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-bg">Admin dashboard</Link>}<button className="text-sm w-full text-left px-4 py-3 rounded-lg hover:bg-primary-bg" onClick={()=>{logout();router.push('/');}}>Sign out</button></div></details> : <Link href="/signin" className="btn-primary text-sm !px-5">Sign in ↗</Link>}</div><button type="button" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open?'Close menu':'Open menu'} onClick={()=>setOpen(!open)} className="lg:hidden border border-primary-border rounded-lg p-3 text-lg">{open?'✕':'☰'}</button></nav>{open && <nav id="mobile-navigation" aria-label="Mobile navigation" className="lg:hidden container-main py-5 border-t space-y-2 bg-white text-primary-text max-h-[calc(100dvh-var(--header-height))] overflow-y-auto motion-menu">{links.map(l=><Link key={l.href} href={l.href} className={`block rounded-lg px-4 py-3 ${pathname===l.href?'bg-primary-surface text-primary-accent':'hover:bg-primary-bg'}`}>{l.label}</Link>)}<Link className="block px-4 py-3" href="/favorites">Saved vehicles ({count})</Link><Link className="block px-4 py-3" href="/contact">Contact</Link><Link className="btn-primary w-full" href={user?'/profile':'/signin'}>{user?'My account':'Sign in'}</Link>{user && <>{isStaffRole(user.role)&&<Link className="block px-4 py-3" href="/admin">Admin dashboard</Link>}<button className="px-4 py-3" onClick={()=>{logout();setOpen(false);router.push('/');}}>Sign out</button></>}</nav>}</header>;
+  const branding = useSiteBranding();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const { count } = useFavorites();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        document.querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation"]')?.focus();
+      }
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
+
+  if (pathname?.startsWith('/admin') || isVendorPortalPath(pathname)) return null;
+
+  const active = (href: string) =>
+    href === '/' ? pathname === '/' : !!pathname?.startsWith(href);
+  const transparent = pathname === '/' && !scrolled && !open;
+
+  return (
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-50 border-b backdrop-blur transition-[background-color,box-shadow,border-color] duration-300',
+        transparent
+          ? 'border-transparent bg-transparent text-white'
+          : 'border-primary-border bg-white/95 text-primary-text shadow-[0_18px_40px_-32px_rgba(11,46,26,0.55)]',
+      )}
+    >
+      <nav
+        aria-label="Main navigation"
+        className="container-main flex h-[var(--header-height)] items-center justify-between gap-3 sm:gap-5"
+      >
+        <Link href="/" aria-label={`${branding.siteName} home`} className="shrink-0">
+          <BrandLogo tone={transparent ? 'light' : 'dark'} />
+        </Link>
+
+        <div className="hidden items-center gap-1 lg:flex">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active(link.href) ? 'page' : undefined}
+              className={cn(
+                'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200',
+                active(link.href)
+                  ? 'bg-lime text-primary-dark shadow-sm'
+                  : transparent
+                    ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                    : 'text-primary-text/75 hover:bg-primary-surface hover:text-primary-accent',
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link
+            href="/vendors"
+            className={cn(
+              'hidden rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:inline-flex',
+              transparent
+                ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                : 'text-primary-text/75 hover:bg-primary-surface hover:text-primary-accent',
+            )}
+          >
+            Become a Vendor
+          </Link>
+          <Link
+            href="/favorites"
+            className={cn(
+              'relative flex h-11 w-11 items-center justify-center rounded-full border transition-colors',
+              transparent
+                ? 'border-white/30 text-white hover:border-white/60 hover:bg-white/10'
+                : 'border-primary-border text-primary-text hover:border-moss hover:bg-primary-surface hover:text-primary-accent',
+            )}
+            aria-label={`Saved cars${count ? `, ${count} saved` : ''}`}
+          >
+            <HeartIcon filled={count > 0} />
+            {count > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-moss px-1 text-[10px] font-bold text-white">
+                {count}
+              </span>
+            )}
+          </Link>
+          {user ? (
+            <details className="relative">
+              <summary
+                className={cn(
+                  'list-none text-sm [&::-webkit-details-marker]:hidden',
+                  transparent ? 'btn-outline-light !px-5' : 'btn-primary !px-5',
+                )}
+              >
+                My account
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <div className="surface absolute right-0 top-full mt-3 w-56 p-2 text-primary-text shadow-xl">
+                <Link href="/profile" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-surface">
+                  My profile
+                </Link>
+                <Link href="/favorites" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-surface">
+                  Saved cars
+                </Link>
+                {isStaffRole(user.role) && (
+                  <Link href="/admin" className="block rounded-lg px-4 py-3 text-sm hover:bg-primary-surface">
+                    Admin dashboard
+                  </Link>
+                )}
+                <button
+                  className="w-full rounded-lg px-4 py-3 text-left text-sm hover:bg-primary-surface"
+                  onClick={() => {
+                    logout();
+                    router.push('/');
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            </details>
+          ) : (
+            <Link
+              href="/signin"
+              className={cn('text-sm !px-5', transparent ? 'btn-outline-light' : 'btn-secondary')}
+            >
+              Sign In
+            </Link>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            'flex h-11 w-11 items-center justify-center rounded-xl border text-lg lg:hidden',
+            transparent ? 'border-white/30 text-white' : 'border-primary-border text-primary-text',
+          )}
+        >
+          {open ? '✕' : '☰'}
+        </button>
+      </nav>
+
+      {open && (
+        <nav
+          id="mobile-navigation"
+          aria-label="Mobile navigation"
+          className="motion-menu max-h-[calc(100dvh-var(--header-height))] space-y-1 overflow-y-auto border-t border-primary-border bg-white px-4 py-5 lg:hidden"
+        >
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'block rounded-xl px-4 py-3 font-semibold',
+                active(link.href)
+                  ? 'bg-lime text-primary-dark'
+                  : 'text-primary-text hover:bg-primary-surface',
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Link href="/favorites" className="block rounded-xl px-4 py-3 font-semibold hover:bg-primary-surface">
+            Saved vehicles ({count})
+          </Link>
+          <Link href="/vendors" className="block rounded-xl px-4 py-3 font-semibold hover:bg-primary-surface">
+            Become a Vendor
+          </Link>
+          <Link href="/vendor/login" className="block rounded-xl px-4 py-3 font-semibold hover:bg-primary-surface">
+            Vendor Login
+          </Link>
+          <Link href={user ? '/profile' : '/signin'} className="btn-primary mt-2 w-full">
+            {user ? 'My account' : 'Sign In'}
+          </Link>
+          {user && (
+            <>
+              {isStaffRole(user.role) && (
+                <Link href="/admin" className="block px-4 py-3 font-semibold hover:bg-primary-surface">
+                  Admin dashboard
+                </Link>
+              )}
+              <button
+                className="block w-full px-4 py-3 text-left font-semibold hover:bg-primary-surface"
+                onClick={() => {
+                  logout();
+                  setOpen(false);
+                  router.push('/');
+                }}
+              >
+                Sign out
+              </button>
+            </>
+          )}
+        </nav>
+      )}
+    </header>
+  );
 }

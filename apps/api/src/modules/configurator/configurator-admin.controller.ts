@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Param, ParseBoolPipe, Post, Put, Query, UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
+  Body, Controller, Delete, Get, Header, Param, ParseBoolPipe, Post, Put, Query, StreamableFile, UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -9,10 +9,12 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { ConfiguratorAdminService, MAX_REFERENCE_IMAGE_BYTES, MAX_RENDER_BYTES } from './configurator-admin.service';
+import { PriceListService } from './price-list.service';
 import { JobQueueService } from './pipeline/job-queue.service';
 import { MAX_MODEL_BYTES } from './discovery/model-discovery.service';
 import { discoverManufacturerPhotos } from './images/manufacturer-photos';
 import { lookupVariants } from './discovery/variant-lookup';
+import { lookupVehicleDetails } from './discovery/vehicle-details-lookup';
 import {
   CreateConfiguratorVehicleDto, IdentityDecisionDto, ImportCandidateDto, ModelUploadDto, RenderUploadDto,
   ReplaceColoursDto, ReviewDecisionDto, StartJobDto, UpdateConfiguratorVehicleDto, UpdateMaterialMappingsDto,
@@ -29,6 +31,7 @@ export class ConfiguratorAdminController {
   constructor(
     private readonly service: ConfiguratorAdminService,
     private readonly jobs: JobQueueService,
+    private readonly priceList: PriceListService,
   ) {}
 
   @Post('vehicles')
@@ -48,6 +51,65 @@ export class ConfiguratorAdminController {
     catch { return { variants: [], message: 'Variant lookup is temporarily unavailable. Use Other variant.' }; }
   }
 
+  @Get('details-lookup')
+  async details(
+    @Query('make') make = '',
+    @Query('model') model = '',
+    @Query('year') year = '',
+    @Query('variant') variant = '',
+  ) {
+    try { return await lookupVehicleDetails(make, model, Number(year), variant); }
+    catch { return { specifications: {}, features: [], message: 'Specification lookup is temporarily unavailable. Enter specs and features manually.' }; }
+  }
+
+  // ── Price list (dealer XLSX import) ──
+  @Post('price-list')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  importPriceList(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: { bodyType?: string; publish?: string; syncVehicles?: string },
+    @GetUser('sub') userId: string,
+  ) {
+    return this.priceList.import(
+      file,
+      {
+        bodyType: body.bodyType || undefined,
+        // New price-sheet cars stay unpublished until staff approve them in inventory.
+        publish: body.publish === 'true',
+        syncVehicles: body.syncVehicles !== 'false',
+      },
+      userId,
+    );
+  }
+
+  @Get('price-list')
+  priceListRows(@Query('page') page = '1', @Query('limit') limit = '50', @Query('search') search?: string) {
+    const p = Math.max(1, Number(page) || 1);
+    const l = Math.min(200, Math.max(1, Number(limit) || 50));
+    return this.priceList.list(p, l, search?.trim() || undefined);
+  }
+
+  @Get('price-list/template')
+  @Header('Cache-Control', 'private, no-store')
+  async priceListTemplate() {
+    const buffer = await this.priceList.template();
+    return new StreamableFile(buffer, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: 'attachment; filename="primedrive-price-list-template.xlsx"',
+    });
+  }
+
+  @Get('price-list/match')
+  priceListMatch(@Query('q') q = '', @Query('state') state?: string) {
+    return this.priceList.match(q, state);
+  }
+
+  @Delete('price-list/:id')
+  deletePriceRow(@Param('id') id: string) {
+    return this.priceList.remove(id);
+  }
+
   @Get('vehicles')
   list() {
     return this.service.listVehicles();
@@ -61,6 +123,12 @@ export class ConfiguratorAdminController {
   @Put('vehicles/:id')
   update(@Param('id') id: string, @Body() dto: UpdateConfiguratorVehicleDto, @GetUser('sub') userId: string) {
     return this.service.updateVehicle(id, dto, userId);
+  }
+
+  /** Fill specs, features and colour photos from manufacturer data. */
+  @Post('vehicles/:id/enrich')
+  enrich(@Param('id') id: string, @GetUser('sub') userId: string) {
+    return this.service.enrichVehicle(id, userId);
   }
 
   @Put('vehicles/:id/colours')

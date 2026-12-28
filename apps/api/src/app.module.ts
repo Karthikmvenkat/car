@@ -12,6 +12,9 @@ import { HealthController } from './health.controller';
 import { CatalogIntakeModule } from './modules/catalog-intake/catalog-intake.module';
 import { CatalogMediaModule } from './modules/catalog-media/catalog-media.module';
 import { QuotationsModule } from './modules/quotations/quotations.module';
+import { SiteBrandingModule } from './modules/site-branding/site-branding.module';
+import { LocationsModule } from './modules/locations/locations.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
 
 @Module({
   imports: [
@@ -27,6 +30,9 @@ import { QuotationsModule } from './modules/quotations/quotations.module';
     CatalogIntakeModule,
     CatalogMediaModule,
     QuotationsModule,
+    SiteBrandingModule,
+    LocationsModule,
+    VendorsModule,
   ],
   controllers: [HealthController],
 })

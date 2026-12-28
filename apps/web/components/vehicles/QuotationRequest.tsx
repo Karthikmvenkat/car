@@ -1,19 +1,34 @@
 'use client';
 import { FormEvent, useRef, useState } from 'react';
 import { api } from '@/lib/api-client';
+
+function quotationRequestKey(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // HTTP LAN previews lack randomUUID; getRandomValues remains available.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 export function QuotationRequest({
   vehicleSlug,
   vehicleTitle,
   colourId,
+  className = 'btn-secondary w-full text-sm',
+  label = 'Request quotation',
 }: {
   vehicleSlug: string;
   vehicleTitle: string;
   colourId?: string;
+  className?: string;
+  label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [registrationState, setRegistrationState] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reference, setReference] = useState('');
@@ -36,17 +51,19 @@ export function QuotationRequest({
       email: email.trim().toLowerCase(),
       vehicleSlug,
       colourId,
+      registrationState,
     });
-    if (attempt.current?.fingerprint !== fingerprint)
-      attempt.current = { fingerprint, key: crypto.randomUUID() };
     setBusy(true);
     try {
+      if (attempt.current?.fingerprint !== fingerprint)
+        attempt.current = { fingerprint, key: quotationRequestKey() };
       const result = await api.post<{ reference: string }>('/quotations', {
         requestKey: attempt.current!.key,
         vehicleSlug,
         colourId,
         phone: normalized,
         email: email.trim(),
+        registrationState: registrationState || undefined,
         consent: true,
       });
       setReference(result.reference);
@@ -65,9 +82,9 @@ export function QuotationRequest({
       <button
         type="button"
         onClick={open}
-        className="btn-secondary w-full text-sm"
+        className={className}
       >
-        Request quotation
+        {label}
       </button>
       <dialog
         ref={dialog}
@@ -112,6 +129,20 @@ export function QuotationRequest({
           <form onSubmit={submit} className="mt-4 space-y-4">
             <p className="text-sm text-primary-muted">{vehicleTitle}</p>
             <label className="block text-sm font-semibold">
+              Registration state
+              <select
+                required
+                value={registrationState}
+                onChange={(e) => setRegistrationState(e.target.value)}
+                className="block w-full border border-primary-border rounded-lg p-3 mt-2 font-normal bg-white"
+              >
+                <option value="">Select registration state</option>
+                <option value="TN">TN — Tamil Nadu</option>
+                <option value="PY">PY — Puducherry</option>
+                <option value="BH">BH — Bharat series</option>
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
               Phone number
               <input
                 type="tel"
@@ -139,7 +170,7 @@ export function QuotationRequest({
             </label>
             <label className="flex items-start gap-3 text-xs text-primary-muted">
               <input type="checkbox" required className="mt-1" />I agree to be
-              contacted by the CarPal team about this quotation request.
+              contacted by the PrimeDrive4U team about this quotation request.
             </label>
             {error && (
               <p role="alert" className="text-sm text-red-700">

@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { SiteBrandingSettings } from '@/components/admin/SiteBrandingSettings';
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState('general');
 
   return (
     <div className="space-y-6">
-      <p role="note" className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm">This editor is a preview of existing configuration fields. Server persistence is not connected; use the inventory screens for live vehicle changes.</p>
       <div>
         <h1 className="text-heading-md font-semibold text-primary-text mb-1">
           Settings
@@ -16,6 +16,9 @@ export default function AdminSettingsPage() {
           Configure system-wide settings
         </p>
       </div>
+
+      <SiteBrandingSettings />
+      <p role="note" className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm">The branding section above saves live settings. The legacy configuration fields below are previews and do not save.</p>
 
       <div className="flex flex-wrap gap-1 bg-gray-100 rounded-lg p-1 w-fit max-w-full">
         {[
@@ -41,16 +44,6 @@ export default function AdminSettingsPage() {
       {activeTab === 'general' && (
         <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-body-sm font-medium text-primary-text mb-2">
-                Site Name
-              </label>
-              <input
-                type="text"
-                defaultValue="CarPal"
-                className="w-full px-4 py-2.5 rounded-lg border border-gray-200 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary-accent focus:border-transparent"
-              />
-            </div>
             <div>
               <label className="block text-body-sm font-medium text-primary-text mb-2">
                 Site URL

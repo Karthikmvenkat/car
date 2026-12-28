@@ -13,18 +13,77 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SALES_ROLES } from '../../common/auth-roles';
 import { PUBLIC_VEHICLE_VISIBILITY } from '../../common/public-vehicle-visibility';
 import {
+  CreateManualQuotationDto,
   CreateQuotationDto,
   CreateQuotationRevisionDto,
   QuotationPageDto,
   QuotationStatusDto,
+  QuotationVehicleSearchDto,
+  SaveQuotationSettingsDto,
 } from './quotations.dto';
+import { DEFAULT_QUOTATION_SETTINGS } from './quotation-settings';
 import {
   quotationTotal,
   QuoteSnapshot,
   renderQuotation,
+  normalizeQuotationImage,
 } from './quotation-pdf';
+import { renderQuotationXlsx } from './quotation-xlsx';
+const sharp: typeof import('sharp').default = require('sharp');
 const hash = (value: string | Buffer) =>
   createHash('sha256').update(value).digest('hex');
+
+/**
+ * Fetches a manufacturer colour photo from the listing and turns it into the
+ * small JPEG data URL the quotation PDF embeds. Best effort only: if the host
+ * refuses, times out or returns anything unexpected the quote is still created
+ * without a photo.
+ */
+async function inlineVehiclePhoto(url: string): Promise<string | undefined> {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.')) return;
+    if (
+      parsed.hostname === 'localhost' ||
+      /^[\d.]+$/.test(parsed.hostname) ||
+      parsed.hostname.endsWith('.local')
+    )
+      return;
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(6000),
+      redirect: 'follow',
+      headers: { accept: 'image/jpeg,image/png,image/webp;q=0.9' },
+    });
+    if (!response.ok) return;
+    const type = (response.headers.get('content-type') ?? '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(type)) return;
+    const source = Buffer.from(await response.arrayBuffer());
+    if (!source.length || source.length > 8 * 1024 * 1024) return;
+    for (const [width, quality] of [
+      [1200, 82],
+      [960, 78],
+      [760, 74],
+    ] as const) {
+      const jpeg = await sharp(source, {
+        limitInputPixels: 20_000_000,
+        failOn: 'warning',
+      })
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality })
+        .toBuffer();
+      if (jpeg.length <= 480 * 1024)
+        return 'data:image/jpeg;base64,' + jpeg.toString('base64');
+    }
+    return;
+  } catch {
+    return;
+  }
+}
 const revisionFields = {
   id: true,
   number: true,
@@ -36,6 +95,129 @@ const revisionFields = {
 @Injectable()
 export class QuotationsService {
   constructor(private readonly db: PrismaService) {}
+  async settings() {
+    const record = await this.db.quotationSettings.findUnique({
+      where: { id: 'default' },
+    });
+    return {
+      ...(record
+        ? (record.values as unknown as Omit<
+            SaveQuotationSettingsDto,
+            'expectedVersion'
+          >)
+        : DEFAULT_QUOTATION_SETTINGS),
+      version: record?.version ?? 0,
+      configured: Boolean(record),
+    };
+  }
+  async saveSettings(dto: SaveQuotationSettingsDto, actorId: string) {
+    const { expectedVersion, ...values } = dto;
+    return this.transaction(async (tx) => {
+      await this.sales(tx, actorId);
+      const previous = await tx.quotationSettings.findUnique({
+        where: { id: 'default' },
+      });
+      if ((previous?.version ?? 0) !== expectedVersion)
+        throw new ConflictException(
+          'Common quotation details changed. Reopen settings to load the latest details.',
+        );
+      const record = previous
+        ? await tx.quotationSettings.update({
+            where: { id: 'default' },
+            data: { values, version: { increment: 1 }, updatedById: actorId },
+          })
+        : await tx.quotationSettings.create({
+            data: { id: 'default', values, version: 1, updatedById: actorId },
+          });
+      await tx.auditLog.create({
+        data: {
+          userId: actorId,
+          action: 'QUOTATION_SETTINGS_UPDATED',
+          entity: 'QuotationSettings',
+          entityId: 'default',
+          metadata: { version: record.version },
+        },
+      });
+      return { ...values, version: record.version, configured: true };
+    });
+  }
+  /**
+   * Photo URLs for the car behind a quotation request, most relevant first:
+   * the selected colour from the listing, then the matched exterior colour,
+   * then any other manufacturer colour, then a gallery image.
+   */
+  private async vehiclePhotoUrls(
+    snapshot: Record<string, unknown>,
+  ): Promise<string[]> {
+    const stored =
+      typeof snapshot.imageUrl === 'string' ? snapshot.imageUrl : '';
+    const vehicleId = typeof snapshot.id === 'string' ? snapshot.id : '';
+    const slug = typeof snapshot.slug === 'string' ? snapshot.slug : '';
+    const vehicle = vehicleId || slug
+      ? await this.db.vehicle.findFirst({
+          where: {
+            OR: [
+              ...(vehicleId ? [{ id: vehicleId }] : []),
+              ...(slug ? [{ slug }] : []),
+            ],
+          },
+          select: {
+            exteriorColor: true,
+            images: {
+              orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }],
+              take: 1,
+              select: { url: true },
+            },
+            colours: {
+              orderBy: { sortOrder: 'asc' },
+              select: { id: true, name: true, renderingParameters: true },
+            },
+          },
+        })
+      : null;
+    const photo = (colour?: {
+      renderingParameters: Prisma.JsonValue | null;
+    }) => {
+      const value = (
+        colour?.renderingParameters as { imageUrl?: unknown } | null
+      )?.imageUrl;
+      return typeof value === 'string' && /^https:\/\//i.test(value)
+        ? value
+        : '';
+    };
+    const colourName = String(snapshot.colour ?? '').toLowerCase();
+    const colourId = String(snapshot.colourId ?? '');
+    const colours = vehicle?.colours ?? [];
+    const chosen =
+      colours.find((colour) => colour.id === colourId) ??
+      colours.find((colour) => colour.name.toLowerCase() === colourName) ??
+      colours.find(
+        (colour) =>
+          !!vehicle &&
+          colour.name.toLowerCase() === vehicle.exteriorColor.toLowerCase(),
+      );
+    return [
+      stored,
+      photo(chosen),
+      ...colours.map(photo),
+      vehicle?.images[0]?.url ?? '',
+    ].filter((url, index, all) => !!url && all.indexOf(url) === index);
+  }
+
+  private async vehiclePhotoDataUrl(
+    snapshot: Record<string, unknown>,
+  ): Promise<string | undefined> {
+    const stored =
+      typeof snapshot.imageUrl === 'string' ? snapshot.imageUrl : '';
+    if (/^data:image\/(png|jpeg);base64,/.test(stored)) return stored;
+    for (const url of (await this.vehiclePhotoUrls(snapshot)).slice(0, 4))
+      if (/^https:\/\//i.test(url)) {
+        const inline = await inlineVehiclePhoto(url);
+        if (inline) return inline;
+      }
+    return undefined;
+  }
+
   private async transaction<T>(
     operation: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
@@ -74,6 +256,7 @@ export class QuotationsService {
       JSON.stringify({
         vehicleSlug: dto.vehicleSlug,
         colourId: dto.colourId ?? null,
+        registrationState: dto.registrationState ?? null,
         phone,
         email,
         consent: true,
@@ -124,10 +307,14 @@ export class QuotationsService {
           inputHash,
           phone,
           email,
+          registrationState: dto.registrationState ?? null,
           vehicleSnapshot: {
             id: vehicle.id,
             slug: vehicle.slug,
             title: `${vehicle.year} ${vehicle.brand.name} ${vehicle.model.name}`,
+            brandName: vehicle.brand.name,
+            modelName: vehicle.model.name,
+            year: vehicle.year,
             variant: vehicle.variant ?? '',
             colour: colour?.name ?? '',
             colourId: colour?.id ?? null,
@@ -139,6 +326,109 @@ export class QuotationsService {
       reference: request.id,
       message: 'Our team will contact you soon.',
     };
+  }
+  async vehicleOptions(query: QuotationVehicleSearchDto) {
+    const q = (query.q ?? '').trim();
+    const vehicles = await this.db.vehicle.findMany({
+      where: q
+        ? {
+            OR: [
+              { slug: { contains: q, mode: 'insensitive' } },
+              { variant: { contains: q, mode: 'insensitive' } },
+              { brand: { name: { contains: q, mode: 'insensitive' } } },
+              { model: { name: { contains: q, mode: 'insensitive' } } },
+            ],
+          }
+        : {},
+      orderBy: { createdAt: 'desc' },
+      take: 12,
+      select: {
+        id: true,
+        slug: true,
+        variant: true,
+        status: true,
+        publicationStatus: true,
+        brand: { select: { name: true } },
+        model: { select: { name: true } },
+        colours: {
+          orderBy: { sortOrder: 'asc' },
+          select: { id: true, name: true },
+        },
+      },
+    });
+    return vehicles.map((vehicle) => ({
+      id: vehicle.id,
+      slug: vehicle.slug,
+      title: `${vehicle.brand.name} ${vehicle.model.name}`,
+      variant: vehicle.variant ?? '',
+      live:
+        vehicle.status === 'AVAILABLE' &&
+        vehicle.publicationStatus === 'PUBLISHED',
+      colours: vehicle.colours,
+    }));
+  }
+  /**
+   * Walk-in / phone customer: staff record the enquiry themselves, then price
+   * it through the same review drawer as website requests. No public throttle
+   * applies because a signed-in sales user is accountable for the entry.
+   */
+  async createManual(dto: CreateManualQuotationDto, actorId: string) {
+    const phone = dto.phone.replace(/^\+91[ -]?/, '');
+    const email = dto.email.toLowerCase();
+    return this.transaction(async (tx) => {
+      await this.sales(tx, actorId);
+      const vehicle = await tx.vehicle.findFirst({
+        where: { slug: dto.vehicleSlug },
+        include: { brand: true, model: true, colours: true },
+      });
+      if (!vehicle)
+        throw new NotFoundException('This car is not in the inventory');
+      const colour = dto.colourId
+        ? vehicle.colours.find((c) => c.id === dto.colourId)
+        : undefined;
+      if (dto.colourId && !colour)
+        throw new BadRequestException('Select a colour available for this car');
+      const request = await tx.quotationRequest.create({
+        data: {
+          requestKey: randomUUID(),
+          inputHash: hash(
+            JSON.stringify({
+              manual: true,
+              vehicleSlug: dto.vehicleSlug,
+              colourId: dto.colourId ?? null,
+              registrationState: dto.registrationState ?? null,
+              phone,
+              email,
+              actorId,
+            }),
+          ),
+          phone,
+          email,
+          registrationState: dto.registrationState ?? null,
+          vehicleSnapshot: {
+            id: vehicle.id,
+            slug: vehicle.slug,
+            title: `${vehicle.year} ${vehicle.brand.name} ${vehicle.model.name}`,
+            brandName: vehicle.brand.name,
+            modelName: vehicle.model.name,
+            year: vehicle.year,
+            variant: vehicle.variant ?? '',
+            colour: colour?.name ?? '',
+            colourId: colour?.id ?? null,
+          },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          userId: actorId,
+          action: 'QUOTATION_CREATED_MANUAL',
+          entity: 'QuotationRequest',
+          entityId: request.id,
+          metadata: { vehicleSlug: dto.vehicleSlug },
+        },
+      });
+      return request;
+    });
   }
   async list(query: QuotationPageDto) {
     const where = query.status ? { status: query.status } : {};
@@ -168,7 +458,20 @@ export class QuotationsService {
       },
     });
     if (!result) throw new NotFoundException('Quotation request not found');
-    return result;
+    // The admin preview shows the photo that will be used when no upload is
+    // supplied; it comes from the car's selected colour on the listing.
+    let vehicleImageUrl: string | null = null;
+    try {
+      vehicleImageUrl =
+        (
+          await this.vehiclePhotoUrls(
+            result.vehicleSnapshot as Record<string, unknown>,
+          )
+        ).find((url) => /^https:\/\//i.test(url)) ?? null;
+    } catch {
+      vehicleImageUrl = null;
+    }
+    return { ...result, vehicleImageUrl };
   }
   async status(id: string, dto: QuotationStatusDto, actorId: string) {
     return this.transaction(async (tx) => {
@@ -211,10 +514,25 @@ export class QuotationsService {
       throw new ConflictException('Request changed; refresh before preparing');
     const number = (request.revisions[0]?.number ?? 0) + 1;
     const { expectedVersion, reviewed, ...fields } = dto;
+    // An uploaded photo wins; otherwise use the selected colour photo from the
+    // car's own listing so the quote hero is never blank for a car we have
+    // photos for.
+    let vehicleImageDataUrl = '';
+    if (dto.vehicleImageDataUrl)
+      vehicleImageDataUrl = await normalizeQuotationImage(
+        dto.vehicleImageDataUrl,
+      );
+    else {
+      const auto = await this.vehiclePhotoDataUrl(
+        request.vehicleSnapshot as Record<string, unknown>,
+      );
+      if (auto)
+        vehicleImageDataUrl = await normalizeQuotationImage(auto);
+    }
     const snapshot: QuoteSnapshot = {
       ...fields,
       ...totals,
-      templateVersion: 1,
+      templateVersion: 5,
       currency: 'INR',
       reference: 'Q-' + id.toUpperCase(),
       number,
@@ -222,6 +540,8 @@ export class QuotationsService {
       vehicle: request.vehicleSnapshot as unknown as QuoteSnapshot['vehicle'],
       phone: request.phone,
       email: request.email,
+      registrationState: request.registrationState ?? undefined,
+      vehicleImageDataUrl,
     };
     const pdf = await renderQuotation(snapshot);
     const revisionId = randomUUID();
@@ -271,5 +591,18 @@ export class QuotationsService {
         'Quotation document could not be verified',
       );
     return revision;
+  }
+  async downloadXlsx(requestId: string, id: string) {
+    const revision = await this.db.quotationRevision.findFirst({
+      where: { id, requestId },
+      select: { number: true, snapshot: true },
+    });
+    if (!revision) throw new NotFoundException('Quotation revision not found');
+    // The XLSX is generated on demand from the immutable revision snapshot,
+    // so it always matches the numbers on the stored PDF.
+    const xlsx = await renderQuotationXlsx(
+      revision.snapshot as unknown as QuoteSnapshot,
+    );
+    return { number: revision.number, xlsx };
   }
 }

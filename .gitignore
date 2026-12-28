@@ -63,3 +63,6 @@ apps/api/uploads/
 apps/web/.next-*/
 # Local Firebase cache
 .firebase/
+
+# Per-machine runtime API override (LAN/tunnel URL)
+apps/web/public/api-config.json

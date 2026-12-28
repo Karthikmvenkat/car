@@ -1194,6 +1194,7 @@ export function searchVehicles(filters: {
   maxPrice?: number;
   condition?: string;
   make?: string;
+  transmission?: string;
   sortBy?: string;
   page?: number;
   limit?: number;
@@ -1240,6 +1241,12 @@ export function searchVehicles(filters: {
     );
   }
 
+  if (filters.transmission) {
+    results = results.filter(
+      (v) => v.transmission.toLowerCase() === filters.transmission!.toLowerCase()
+    );
+  }
+
   if (filters.minPrice !== undefined) {
     results = results.filter((v) => v.price >= filters.minPrice!);
   }
@@ -1261,6 +1268,13 @@ export function searchVehicles(filters: {
         break;
       case 'mileage-asc':
         results.sort((a, b) => a.mileage - b.mileage);
+        break;
+      case 'popular':
+        results.sort(
+          (a, b) =>
+            Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
         break;
       case 'newest':
       default:

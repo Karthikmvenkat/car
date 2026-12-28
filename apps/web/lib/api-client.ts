@@ -1,20 +1,52 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== 'undefined'
+    ? `${window.location.protocol}//${window.location.hostname}:4000/api`
+    : 'http://localhost:4000/api');
 
 /**
- * Uploaded assets (3D models, renders, AI previews) are served by the API
- * under /uploads. Resolve them against the API origin unless an explicit
- * asset/CDN base is configured.
+ * Runtime override: the deployed site can point its API at a new address
+ * without a rebuild by serving /api-config.json ({"api": "https://host/api"}).
+ * Loaded once per page load with a cache-buster query so CDN caches don't
+ * hold the old value; any failure falls back to the build-time API_URL.
  */
-const ASSET_BASE_URL = (() => {
-  if (process.env.NEXT_PUBLIC_ASSET_BASE_URL) return process.env.NEXT_PUBLIC_ASSET_BASE_URL.replace(/\/$/, '');
-  if (/^https?:\/\//i.test(API_URL)) return new URL(API_URL).origin;
+let runtimeBase: string | undefined;
+let runtimeBasePromise: Promise<string> | null = null;
+
+function resolveApiBase(): Promise<string> {
+  if (runtimeBasePromise) return runtimeBasePromise;
+  runtimeBasePromise = (typeof window === 'undefined'
+    ? Promise.resolve(null)
+    : fetch(`/api-config.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json().catch(() => null) : null))
+        .catch(() => null)
+  ).then((cfg) => {
+    const override =
+      cfg && typeof cfg.api === 'string' ? cfg.api.trim() : '';
+    const base = override || API_URL;
+    runtimeBase = base;
+    return base;
+  });
+  return runtimeBasePromise;
+}
+
+/**
+ * Uploaded images are served by the API under /uploads. Resolve them against
+ * the API origin unless an explicit asset/CDN base is configured.
+ */
+function assetBase(): string {
+  if (process.env.NEXT_PUBLIC_ASSET_BASE_URL)
+    return process.env.NEXT_PUBLIC_ASSET_BASE_URL.replace(/\/$/, '');
+  const base = runtimeBase ?? API_URL;
+  if (/^https?:\/\//i.test(base)) return new URL(base).origin;
   return '';
-})();
+}
 
 export function assetUrl(path?: string | null): string | null {
   if (!path) return null;
   if (/^(https?:|blob:|data:)/i.test(path)) return path;
-  return `${ASSET_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  const base = assetBase();
+  return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
 interface ApiOptions extends RequestInit {
@@ -48,12 +80,11 @@ async function apiCall<T = any>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const base = await resolveApiBase();
+  const response = await fetch(`${base}${endpoint}`, {
     ...fetchOptions,
     headers,
-  });
-
-  const text = await response.text();
+  });  const text = await response.text();
   let data: any = null;
   if (text) {
     try {
@@ -97,3 +128,8 @@ export const api = {
 };
 
 export { ApiError, API_URL };
+
+/** Resolved API base, honouring the runtime /api-config.json override. */
+export function getApiBase(): Promise<string> {
+  return resolveApiBase();
+}

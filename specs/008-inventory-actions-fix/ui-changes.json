@@ -1,0 +1,18 @@
+{
+  "purpose": "User-requested inventory action fixes",
+  "files": [
+    {
+      "path": "apps/web/app/admin/brands/page.tsx",
+      "reason": "Repair reported missing Add brand and Delete car workflows with existing design",
+      "baselineSha256": "2fbfbc0d0a614d4143507d115fd60eebb559d8eee5174dd45cb9e1201209bfe8",
+      "sha256": "4f37be11f6b394161cddadaca5e84d31cda9170c00f52aaed88e9eaafe09be9b",
+      "previousSha256": "1beef6e7e3a509bfc650df077c8e6995c5945f2ded89369082e4a441c7112e11"
+    },
+    {
+      "path": "apps/web/app/admin/vehicles/page.tsx",
+      "reason": "Repair reported missing Add brand and Delete car workflows with existing design",
+      "baselineSha256": "023bd4d63ff7a19c389f267683af77519946653b5335e4ccefca01beac9d541f",
+      "sha256": "b19f72701d50123460040024a9f681659f49bfdeaa877826d48c1d33b5be5bcd"
+    }
+  ]
+}

@@ -1,437 +1,510 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, assetUrl } from '@/lib/api-client';
-import {
-  AdminVehicle, VehicleAsset, AssetJob, JobStatus, AssetPipelineStatus,
-  MaterialMapping, MaterialCategory, MATERIAL_CATEGORIES, CAMERA_VIEWS,
-  STATUS_LABELS,
-} from '@/lib/configurator-types';
-import VehicleViewer from '@/components/configurator/VehicleViewer';
-import { Card, Field, PipelineBadge, IdentityBadge, JobStatusText, Notice, smallBtn, primaryBtn, inputClass } from '@/components/configurator/admin-ui';
+import { formatPrice, type AdminVehicle } from '@/lib/configurator-types';
+import { featureCategory, FEATURE_CATEGORIES, groupFeatures, specLabel } from '@/lib/vehicle-display';
+import { Card, Notice, smallBtn, primaryBtn, inputClass } from '@/components/configurator/admin-ui';
 
-const PIPELINE_STAGES = ['VALIDATE_INPUT', 'SEARCH_MODEL', 'AI_PREVIEWS', 'PREPARE_3D', 'MAP_MATERIALS', 'GENERATE_PREVIEWS', 'QUALITY_ASSURANCE'] as const;
-const STAGE_PROGRESS: Record<string, number> = { VALIDATE_INPUT: 5, SEARCH_MODEL: 20, AI_PREVIEWS: 45, PREPARE_3D: 65, MAP_MATERIALS: 80, GENERATE_PREVIEWS: 90, QUALITY_ASSURANCE: 100 };
+const STATE_LABELS: Record<string, string> = {
+  TN: 'TN — Tamil Nadu',
+  PY: 'PY — Puducherry',
+  BH: 'BH — Bharat series',
+};
 
-function getToken() {
-  try { return localStorage.getItem('token'); } catch { return null; }
+const BODY_TYPES = ['SUV', 'Compact SUV', 'Sedan', 'Hatchback', 'MPV', 'MUV', 'Coupe', 'Convertible', 'Sports Car', 'Luxury Sedan', 'Luxury SUV', 'Pickup Truck', 'Van', 'Crossover', 'Other'];
+const FUEL_TYPES = ['Petrol', 'Diesel', 'CNG', 'LPG', 'Hybrid', 'Mild Hybrid', 'Strong Hybrid', 'Plug-in Hybrid', 'Electric', 'Hydrogen', 'Other'];
+const TRANSMISSIONS = ['Manual', 'Automatic', 'AMT', 'CVT', 'DCT', 'DSG', 'Torque Converter', 'e-CVT', 'Single-Speed Automatic', 'Other'];
+const DRIVETRAINS = ['FWD', 'RWD', 'AWD', '4WD', '4x4', 'Other'];
+
+type EnrichReport = {
+  specificationsAdded: number;
+  featuresAdded: number;
+  photosAdded: number;
+  warnings: string[];
+  message: string;
+};
+
+type EditDraft = {
+  registrationState: string;
+  price: string;
+  priceVerified: boolean;
+  market: string;
+  bodyStyle: string;
+  fuelType: string;
+  transmission: string;
+  drivetrain: string;
+  generation: string;
+  description: string;
+  manufacturerUrl: string;
+};
+
+type SpecRow = { key: string; value: string };
+type FeatureDraft = { name: string; category: string };
+
+export default function VehicleReviewPage() {
+  return <Suspense fallback={<p className="p-8">Loading vehicle review…</p>}><ReviewContent /></Suspense>;
 }
 
-export default function PipelineReviewPage() { return <Suspense fallback={<p>Loading vehicle review…</p>}><PipelineReviewContent/></Suspense>; }
-function PipelineReviewContent() {
+function ReviewContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, token: authToken } = useAuth();
-  const token = authToken ?? undefined;
+  const { token } = useAuth();
   const vehicleId = searchParams.get('id');
 
   const [vehicle, setVehicle] = useState<AdminVehicle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionLoading, setActionLoading] = useState('');
-  const [note, setNote] = useState('');
-  const [mappings, setMappings] = useState<Record<string, MaterialCategory>>({});
-  const [mappingDirty, setMappingDirty] = useState(false);
-  const [mappingSaving, setMappingSaving] = useState(false);
-  const viewerRef = useRef<any>(null);
-  const pollRef = useRef<NodeJS.Timeout | null>(null);
+  const [notice, setNotice] = useState('');
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [enriching, setEnriching] = useState(false);
+  const [action, setAction] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [specRows, setSpecRows] = useState<SpecRow[]>([]);
+  const [featureDrafts, setFeatureDrafts] = useState<FeatureDraft[]>([]);
+  const [newFeature, setNewFeature] = useState<FeatureDraft>({ name: '', category: 'Other' });
+  const autoRan = useRef(false);
 
-  const fetchVehicle = async () => {
+  const fetchVehicle = useCallback(async () => {
     if (!vehicleId || !token) return;
     try {
-      const data = await api.get<AdminVehicle>(`/admin/configurator/vehicles/${vehicleId}`, token);
-      setVehicle(data);
+      setVehicle(await api.get<AdminVehicle>(`/admin/configurator/vehicles/${vehicleId}`, token));
       setError('');
-    } catch (e: any) {
-      setError(e.message || 'Failed to load vehicle');
+    } catch (cause: any) {
+      setError(cause.message || 'Could not load this vehicle.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [vehicleId, token]);
 
-  useEffect(() => { fetchVehicle(); }, [vehicleId, token]);
+  useEffect(() => { void fetchVehicle(); }, [fetchVehicle]);
 
-  // Poll while job is active
-  useEffect(() => {
-    if (!vehicle) return;
-    const latestJob = vehicle.assetJobs[0];
-    const isActive = latestJob && ['QUEUED', 'RUNNING'].includes(latestJob.jobStatus);
-    if (isActive) {
-      pollRef.current = setInterval(fetchVehicle, 4000);
-    }
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [vehicle?.assetJobs[0]?.jobStatus]);
-
-  // Init mappings from web asset
-  useEffect(() => {
-    if (!vehicle) return;
-    const web = vehicle.assets.find((a) => a.assetType === 'MODEL_3D_WEB' && a.label === 'active');
-    if (web?.materialMappings?.entries) {
-      const init: Record<string, MaterialCategory> = {};
-      web.materialMappings.entries.forEach((e) => { init[e.name] = e.category; });
-      setMappings(init);
-    }
-  }, [vehicle?.id]);
-
-  if (!vehicleId) return <div className="p-8 text-body text-primary-muted">No vehicle ID provided.</div>;
-  if (loading) return <div className="p-8 text-body">Loading...</div>;
-  if (error) return <div className="p-8 text-body text-red-600">{error} <button onClick={fetchVehicle} className={smallBtn}>Retry</button></div>;
-  if (!vehicle) return <div className="p-8 text-body">Vehicle not found.</div>;
-
-  const latestJob = vehicle.assetJobs[0] ?? null;
-  const webAsset = vehicle.assets.find((a) => a.assetType === 'MODEL_3D_WEB' && a.label === 'active') ?? null;
-  const sourceAsset = vehicle.assets.find((a) => a.assetType === 'MODEL_3D_SOURCE' && a.label === 'active') ?? null;
-  const candidates = vehicle.assets.filter((a) => a.assetType === 'MODEL_CANDIDATE');
-  const aiPreviews = vehicle.assets.filter((a) => a.assetType === 'AI_PREVIEW');
-  const renders = vehicle.assets.filter((a) => a.assetType === 'RENDER_PREVIEW');
-  const isWaitingForInput = latestJob?.jobStatus === 'WAITING_FOR_INPUT';
-  const isReadyForReview = vehicle.assetStatus === 'READY_FOR_REVIEW' || vehicle.assetStatus === 'APPROVED';
-
-  const doAction = async (fn: () => Promise<any>, label: string) => {
-    setActionLoading(label);
-    try { await fn(); await fetchVehicle(); } catch (e: any) { setError(e.message); } finally { setActionLoading(''); }
-  };
-
-  const handleImportCandidate = async (assetId: string) => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/candidates/${assetId}/import`, { licenceAcknowledged: true }, token), 'Importing...');
-  };
-
-  const handleSearchCandidates = async () => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/candidates/search`, {}, token), 'Searching...');
-  };
-
-  const handleResumeJob = async (fromStage: string) => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/jobs`, { fromStage }, token), 'Starting...');
-  };
-
-  const handleRetryJob = async (fromStage?: string) => {
-    if (!latestJob) return;
-    await doAction(() => api.post(`/admin/configurator/jobs/${latestJob.id}/retry`, fromStage ? { fromStage } : {}, token), 'Retrying...');
-  };
-
-  const handleCancelJob = async () => {
-    if (!latestJob) return;
-    await doAction(() => api.post(`/admin/configurator/jobs/${latestJob.id}/cancel`, {}, token), 'Cancelling...');
-  };
-
-  const handleApprove = async () => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/approve`, { note }, token), 'Approving...');
-  };
-
-  const handleReject = async () => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/reject`, { note }, token), 'Rejecting...');
-  };
-
-  const handlePublish = async (marketingOnly = false) => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/publish?marketingOnly=${marketingOnly}`, {}, token), 'Publishing...');
-  };
-
-  const handleUnpublish = async () => {
-    await doAction(() => api.post(`/admin/configurator/vehicles/${vehicleId}/unpublish`, {}, token), 'Unpublishing...');
-  };
-
-  const handleSaveMappings = async () => {
-    if (!webAsset) return;
-    setMappingSaving(true);
+  const enrich = useCallback(async (automatic: boolean) => {
+    if (!vehicleId || !token || enriching) return;
+    setEnriching(true);
+    setWarnings([]);
+    setNotice(automatic ? 'Filling specifications, features and colour photos from manufacturer data…' : 'Fetching manufacturer details…');
     try {
-      const entries = Object.entries(mappings).map(([name, category]) => ({ name, category }));
-      await api.put(`/admin/configurator/assets/${webAsset.id}/material-mappings`, { entries }, token);
-      setMappingDirty(false);
+      const result = await api.post<{ report: EnrichReport }>(`/admin/configurator/vehicles/${vehicleId}/enrich`, {}, token);
+      const report = result.report;
+      setNotice(report?.message || 'Manufacturer details updated.');
+      setWarnings(report?.warnings ?? []);
       await fetchVehicle();
-    } catch (e: any) { setError(e.message); } finally { setMappingSaving(false); }
-  };
+    } catch (cause: any) {
+      setNotice('');
+      setWarnings([cause?.message || 'Manufacturer details could not be fetched. You can add them with Edit details.']);
+    } finally {
+      setEnriching(false);
+    }
+  }, [vehicleId, token, enriching, fetchVehicle]);
 
-  const handleIdentityDecision = async (status: 'VERIFIED_EXACT' | 'APPROVED_APPROXIMATE' | 'REJECTED') => {
-    if (!webAsset) return;
-    await doAction(() => api.post(`/admin/configurator/assets/${webAsset.id}/identity`, { status, note }, token), 'Saving...');
-  };
+  // Price-sheet imports arrive with only price, fuel and colour. Fill the rest
+  // from the same manufacturer sources the Add Vehicle wizard uses.
+  useEffect(() => {
+    if (!vehicle || !token || autoRan.current) return;
+    autoRan.current = true;
+    const specCount = Object.keys(vehicle.specifications ?? {}).length;
+    const featureCount = vehicle.features?.length ?? 0;
+    const photoCount = vehicle.colours.filter((colour) => colour.renderingParameters?.imageUrl).length;
+    if (!specCount && !featureCount && !photoCount) void enrich(true);
+  }, [vehicle, token, enrich]);
 
-  const handleCaptureRenders = async () => {
-    if (!viewerRef.current) return;
-    setActionLoading('Capturing renders...');
+  if (!vehicleId) return <div className="p-8 text-primary-muted">No vehicle selected.</div>;
+  if (loading) return <div className="p-8">Loading vehicle review…</div>;
+  if (!vehicle) return <div className="p-8 text-red-600">{error || 'Vehicle not found.'} <button onClick={fetchVehicle} className={smallBtn}>Retry</button></div>;
+
+  const published = vehicle.publicationStatus === 'PUBLISHED';
+  const colours = vehicle.colours ?? [];
+  const photos = colours.filter((colour) => colour.renderingParameters?.imageUrl);
+  const specifications = vehicle.specifications ?? {};
+  const specEntries = Object.entries(specifications).filter(([, value]) => String(value ?? '').trim());
+  const features = vehicle.features ?? [];
+  const featureGroups = groupFeatures(features);
+  const title = `${vehicle.year} ${vehicle.brand.name} ${vehicle.model.name}${vehicle.variant ? ` — ${vehicle.variant}` : ''}`;
+
+  const run = async (label: string, request: () => Promise<unknown>) => {
+    setAction(label);
+    setError('');
     try {
-      for (const view of CAMERA_VIEWS) {
-        const blob = await viewerRef.current.capture({ view, width: 1600, height: 1000 });
-        if (!blob) continue;
-        const form = new FormData();
-        form.append('file', new File([blob], `${view}.png`, { type: 'image/png' }));
-        form.append('label', `view:${view}`);
-        await api.upload(`/admin/configurator/vehicles/${vehicleId}/renders`, form, token);
-      }
+      await request();
       await fetchVehicle();
-    } catch (e: any) { setError(e.message); } finally { setActionLoading(''); }
+    } catch (cause: any) {
+      setError(cause.message || 'That action failed.');
+    } finally {
+      setAction('');
+    }
   };
 
-  const modelUrl = assetUrl(webAsset?.assetUrl ?? sourceAsset?.assetUrl);
-  const currentStageIdx = latestJob?.stagesCompleted?.length ? PIPELINE_STAGES.indexOf(latestJob.stagesCompleted[latestJob.stagesCompleted.length - 1] as any) : -1;
-  const progress = latestJob?.progress ?? (currentStageIdx >= 0 ? STAGE_PROGRESS[PIPELINE_STAGES[currentStageIdx]] ?? 0 : 0);
+  const publish = () => run('Publishing…', () => api.post(`/admin/configurator/vehicles/${vehicleId}/publish?marketingOnly=false`, {}, token ?? undefined));
+  const unpublish = () => run('Unpublishing…', () => api.post(`/admin/configurator/vehicles/${vehicleId}/unpublish`, {}, token ?? undefined));
+
+  const startEdit = () => {
+    if (!vehicle) return;
+    setDraft({
+      registrationState: vehicle.registrationState ?? '',
+      price: String(vehicle.price ?? 0),
+      priceVerified: Boolean(vehicle.priceVerified),
+      market: vehicle.market ?? '',
+      bodyStyle: vehicle.bodyStyle ?? '',
+      fuelType: vehicle.fuelType ?? '',
+      transmission: vehicle.transmission ?? '',
+      drivetrain: vehicle.drivetrain ?? '',
+      generation: vehicle.generation ?? '',
+      description: vehicle.description ?? '',
+      manufacturerUrl: vehicle.manufacturerUrl ?? '',
+    });
+    setSpecRows(Object.entries(specifications).map(([key, value]) => ({ key, value: String(value ?? '') })));
+    setFeatureDrafts(features.map((feature) => ({ name: feature.name, category: featureCategory(feature.name, feature.category) })));
+    setNewFeature({ name: '', category: 'Other' });
+    setNotice('');
+    setWarnings([]);
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setDraft(null);
+    setSpecRows([]);
+    setFeatureDrafts([]);
+  };
+
+  const saveEdit = async () => {
+    if (!draft || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const specificationPayload: Record<string, string> = {};
+      specRows.forEach((row) => {
+        const key = row.key.trim();
+        const value = row.value.trim();
+        if (key && value) specificationPayload[key] = value;
+      });
+      await api.put(`/admin/configurator/vehicles/${vehicleId}`, {
+        registrationState: draft.registrationState || undefined,
+        price: Math.max(0, Math.round(Number(draft.price) || 0)),
+        priceVerified: draft.priceVerified,
+        market: draft.market.trim() || undefined,
+        bodyType: draft.bodyStyle.trim() || undefined,
+        fuelType: draft.fuelType.trim() || undefined,
+        transmission: draft.transmission.trim() || undefined,
+        drivetrain: draft.drivetrain.trim() || undefined,
+        generation: draft.generation.trim() || undefined,
+        description: draft.description.trim() || undefined,
+        manufacturerUrl: draft.manufacturerUrl.trim() || undefined,
+        specifications: specificationPayload,
+        features: featureDrafts
+          .map((feature) => ({ name: feature.name.trim(), category: feature.category }))
+          .filter((feature) => feature.name),
+      }, token ?? undefined);
+      await fetchVehicle();
+      setEditing(false);
+      setNotice('Vehicle details saved.');
+    } catch (cause: any) {
+      setError(cause.message || 'Could not save these details.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addFeature = () => {
+    const name = newFeature.name.trim();
+    if (!name || featureDrafts.some((feature) => feature.name.toLowerCase() === name.toLowerCase())) return;
+    setFeatureDrafts((current) => [...current, { name, category: newFeature.category }]);
+    setNewFeature({ name: '', category: newFeature.category });
+  };
+
+  const setField = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
+    setDraft((current) => (current ? { ...current, [key]: value } : current));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <button onClick={() => router.push('/admin/vehicles')} className="text-caption text-primary-muted hover:text-primary-text mb-2">← Back to vehicles</button>
-          <h1 className="text-heading-lg font-semibold text-primary-text">
-            {vehicle.year} {vehicle.brand.name} {vehicle.model.name} — {vehicle.variant}
-          </h1>
-          <p className="text-body-sm text-primary-muted mt-1">{vehicle.market} · {vehicle.bodyStyle} · {vehicle.colours.length} colours</p>
+          <button onClick={() => router.push('/admin/vehicles')} className="mb-2 text-caption text-primary-muted hover:text-primary-text">← Back to vehicles</button>
+          <h1 className="text-heading-lg font-semibold text-primary-text">{title}</h1>
+          <p className="mt-1 text-body-sm text-primary-muted">
+            {[vehicle.registrationState ? STATE_LABELS[vehicle.registrationState] ?? vehicle.registrationState : null, vehicle.market, vehicle.bodyStyle, `${colours.length} colour${colours.length === 1 ? '' : 's'}`, `${specEntries.length} specs`].filter(Boolean).join(' · ')}
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <PipelineBadge status={vehicle.assetStatus} />
-          {vehicle.publicationStatus === 'PUBLISHED' && <span className="text-caption font-medium text-green-700 bg-green-50 px-2 py-1 rounded">LIVE</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {published ? (
+            <span className="rounded-full bg-green-50 px-3 py-1 text-caption font-semibold text-green-700">LIVE</span>
+          ) : (
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-caption font-semibold text-amber-700">Draft — unpublished</span>
+          )}
+          {!editing && (
+            <>
+              <button type="button" onClick={() => void enrich(false)} disabled={enriching} className={smallBtn}>
+                {enriching ? 'Fetching…' : 'Refresh from manufacturer'}
+              </button>
+              <button type="button" onClick={startEdit} className={smallBtn}>Edit details</button>
+            </>
+          )}
         </div>
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone={enriching ? 'info' : warnings.length ? 'warn' : 'success'}>{notice}</Notice>}
+      {warnings.map((warning) => <Notice key={warning} tone="warn">{warning}</Notice>)}
 
-      {/* Pipeline Progress */}
-      <Card title="Pipeline Progress">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-body-sm font-medium text-primary-text">
-              {latestJob ? JobStatusText({ status: latestJob.jobStatus as JobStatus }) : 'No job yet'}
-            </span>
-            <span className="text-caption text-primary-muted">{progress}%</span>
+      {editing && draft ? (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-border bg-white/95 p-3 shadow-sm backdrop-blur">
+          <p className="text-body-sm text-primary-muted">Editing details. Changes are visible on the public page after saving.</p>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={cancelEdit} disabled={saving} className={smallBtn}>Cancel</button>
+            <button type="button" onClick={() => void saveEdit()} disabled={saving} className={primaryBtn}>{saving ? 'Saving…' : 'Save details'}</button>
           </div>
-          <div className="w-full bg-gray-100 rounded-full h-2">
-            <div className="bg-primary-accent h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {PIPELINE_STAGES.map((stage, i) => {
-              const completed = latestJob?.stagesCompleted?.includes(stage);
-              const current = latestJob?.processingStage === (stage as string) || (i === currentStageIdx && !completed);
-              return (
-                <div key={stage} className={`text-center text-caption py-1 rounded ${completed ? 'bg-green-100 text-green-800' : current ? 'bg-primary-accent/10 text-primary-accent font-medium' : 'bg-gray-50 text-primary-muted'}`}>
-                  {stage.replace(/_/g, ' ').split(' ').map((w) => w[0]).join('')}
-                </div>
-              );
-            })}
-          </div>
-          {latestJob?.errorMessage && <Notice tone="error">{latestJob.errorMessage}</Notice>}
         </div>
+      ) : null}
+
+      <Card title="Vehicle & price details">
+        {editing && draft ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Registration state</span>
+              <select className={`${inputClass} mt-1`} value={draft.registrationState} onChange={(event) => setField('registrationState', event.target.value)}>
+                <option value="">Not set</option>
+                <option value="TN">TN — Tamil Nadu</option>
+                <option value="PY">PY — Puducherry</option>
+                <option value="BH">BH — Bharat series</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Ex-showroom price (₹)</span>
+              <input className={`${inputClass} mt-1`} type="number" min={0} value={draft.price} onChange={(event) => setField('price', event.target.value)} />
+            </label>
+            <label className="flex items-center gap-2 self-end rounded-lg border border-primary-border px-3 py-2.5">
+              <input type="checkbox" checked={draft.priceVerified} onChange={(event) => setField('priceVerified', event.target.checked)} />
+              <span className="text-body-sm text-primary-text">Price verified against the price sheet</span>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Market</span>
+              <input className={`${inputClass} mt-1`} value={draft.market} onChange={(event) => setField('market', event.target.value)} />
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Body style</span>
+              <select className={`${inputClass} mt-1`} value={draft.bodyStyle} onChange={(event) => setField('bodyStyle', event.target.value)}>
+                {[draft.bodyStyle, ...BODY_TYPES.filter((value) => value !== draft.bodyStyle)].filter(Boolean).map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Fuel</span>
+              <select className={`${inputClass} mt-1`} value={draft.fuelType} onChange={(event) => setField('fuelType', event.target.value)}>
+                {[draft.fuelType, ...FUEL_TYPES.filter((value) => value !== draft.fuelType)].filter(Boolean).map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Transmission</span>
+              <select className={`${inputClass} mt-1`} value={draft.transmission} onChange={(event) => setField('transmission', event.target.value)}>
+                {[draft.transmission, ...TRANSMISSIONS.filter((value) => value !== draft.transmission)].filter(Boolean).map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Drivetrain</span>
+              <select className={`${inputClass} mt-1`} value={draft.drivetrain} onChange={(event) => setField('drivetrain', event.target.value)}>
+                <option value="">Not set</option>
+                {[draft.drivetrain, ...DRIVETRAINS.filter((value) => value !== draft.drivetrain)].filter(Boolean).map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Generation</span>
+              <input className={`${inputClass} mt-1`} value={draft.generation} onChange={(event) => setField('generation', event.target.value)} />
+            </label>
+            <label className="block sm:col-span-2 lg:col-span-2">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Manufacturer page</span>
+              <input className={`${inputClass} mt-1`} value={draft.manufacturerUrl} onChange={(event) => setField('manufacturerUrl', event.target.value)} placeholder="https://…" />
+            </label>
+            <label className="block sm:col-span-2 lg:col-span-3">
+              <span className="text-caption uppercase tracking-wide text-primary-muted">Description</span>
+              <textarea className={`${inputClass} mt-1 min-h-[90px]`} value={draft.description} onChange={(event) => setField('description', event.target.value)} />
+            </label>
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
+              <button type="button" onClick={cancelEdit} disabled={saving} className={smallBtn}>Cancel</button>
+              <button type="button" onClick={() => void saveEdit()} disabled={saving} className={primaryBtn}>{saving ? 'Saving…' : 'Save details'}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Detail label="Make" value={vehicle.brand.name} />
+            <Detail label="Model" value={vehicle.model.name} />
+            <Detail label="Variant" value={vehicle.variant} />
+            <Detail label="Model year" value={vehicle.year} />
+            <Detail label="Registration" value={vehicle.registrationState ? STATE_LABELS[vehicle.registrationState] ?? vehicle.registrationState : 'Not set'} />
+            <Detail label="Market" value={vehicle.market} />
+            <Detail label="Body style" value={vehicle.bodyStyle} />
+            <Detail label="Fuel" value={vehicle.fuelType} />
+            <Detail label="Transmission" value={vehicle.transmission} />
+            <Detail label="Drivetrain" value={vehicle.drivetrain} />
+            <Detail label="Generation" value={vehicle.generation} />
+            <Detail label="Exterior colour" value={colours[0]?.name} />
+            <Detail label="Ex-showroom price" value={formatPrice(vehicle.price, vehicle.currency)} hint={vehicle.priceVerified ? 'Verified against the price sheet' : 'Not marked as verified'} />
+            <Detail label="Manufacturer page" value={vehicle.manufacturerUrl} href={vehicle.manufacturerUrl ?? undefined} />
+          </div>
+        )}
+        {!editing && vehicle.description ? (
+          <p className="mt-5 border-t border-gray-100 pt-4 text-body-sm leading-6 text-primary-muted">{vehicle.description}</p>
+        ) : null}
       </Card>
 
-      {/* Job Controls */}
-      <Card title="Job Controls">
-        <div className="flex flex-wrap gap-2">
-          {isWaitingForInput && (
-            <button onClick={() => handleResumeJob('PREPARE_3D')} disabled={!!actionLoading} className={primaryBtn}>
-              {actionLoading || 'Resume from Prepare 3D'}
-            </button>
-          )}
-          {latestJob && ['FAILED', 'WAITING_FOR_INPUT'].includes(latestJob.jobStatus) && (
-            <button onClick={() => handleRetryJob()} disabled={!!actionLoading} className={smallBtn}>
-              Retry job
-            </button>
-          )}
-          {latestJob && ['QUEUED', 'RUNNING'].includes(latestJob.jobStatus) && (
-            <button onClick={handleCancelJob} disabled={!!actionLoading} className={`${smallBtn} text-red-600 border-red-200`}>
-              Cancel job
-            </button>
-          )}
-          {!latestJob && (
-            <button onClick={() => handleResumeJob('VALIDATE_INPUT')} disabled={!!actionLoading} className={primaryBtn}>
-              Start pipeline
-            </button>
-          )}
-        </div>
+      <Card
+        title={`Specifications (${specEntries.length})`}
+        actions={!editing ? <button type="button" onClick={() => void enrich(false)} disabled={enriching} className={smallBtn}>{enriching ? 'Fetching…' : 'Fill missing details'}</button> : undefined}
+      >
+        {editing ? (
+          <div className="space-y-2">
+            {specRows.length === 0 && <p className="text-body-sm text-primary-muted">No specifications yet. Add a row, or cancel and use Refresh from manufacturer.</p>}
+            {specRows.map((row, index) => (
+              <div key={index} className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  className={`${inputClass} sm:w-64`}
+                  value={row.key}
+                  placeholder="Field, e.g. engineCapacity"
+                  aria-label={`Specification ${index + 1} field`}
+                  onChange={(event) => setSpecRows((current) => current.map((item, i) => (i === index ? { ...item, key: event.target.value } : item)))}
+                />
+                <input
+                  className={inputClass}
+                  value={row.value}
+                  placeholder="Value, e.g. 1197 cc"
+                  aria-label={`Specification ${index + 1} value`}
+                  onChange={(event) => setSpecRows((current) => current.map((item, i) => (i === index ? { ...item, value: event.target.value } : item)))}
+                />
+                <button type="button" className={`${smallBtn} self-start text-red-700`} onClick={() => setSpecRows((current) => current.filter((_, i) => i !== index))}>Remove</button>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <button type="button" className={smallBtn} onClick={() => setSpecRows((current) => [...current, { key: '', value: '' }])}>+ Add specification</button>
+              <button type="button" onClick={() => void saveEdit()} disabled={saving} className={primaryBtn}>{saving ? 'Saving…' : 'Save details'}</button>
+            </div>
+            <p className="text-caption text-primary-muted">Known fields such as engineCapacity, maxPower and wheelbase display with friendly labels. Custom keys are shown as typed.</p>
+          </div>
+        ) : specEntries.length ? (
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {specEntries.map(([key, value]) => (
+              <div key={key} className="flex items-start justify-between gap-4 border-b border-gray-100 pb-2">
+                <span className="text-body-sm text-primary-muted">{specLabel(key)}</span>
+                <span className="text-right text-body-sm font-medium text-primary-text">{String(value)}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Notice tone="warn">
+            No specifications yet. Use <strong>Fill missing details</strong> to fetch them from manufacturer data, or add them with Edit details.
+          </Notice>
+        )}
       </Card>
 
-      {/* 3D Viewer */}
-      {modelUrl && (
-        <Card title="3D Preview">
-          <div className="h-[400px] rounded-lg overflow-hidden bg-gray-50">
-            <VehicleViewer
-              url={modelUrl}
-              bodyPaintMaterials={webAsset?.materialMappings?.bodyPaintMaterials ?? []}
-              paint={vehicle.colours[0]?.renderingParameters ?? null}
-              lengthAxis={(webAsset?.validationReport as any)?.orientation?.lengthAxis ?? 'Z'}
-              scaleToMeters={(webAsset?.validationReport as any)?.scale?.unitGuess === 'cm' ? 0.01 : (webAsset?.validationReport as any)?.scale?.unitGuess === 'mm' ? 0.001 : 1}
-              initialView="front-three-quarter"
-              preserveDrawingBuffer
-              apiRef={viewerRef}
-            />
-          </div>
-        </Card>
-      )}
-
-      {/* Candidates */}
-      {candidates.length > 0 && (
-        <Card title={`Model Candidates (${candidates.length})`}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {candidates.map((c) => (
-              <div key={c.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
-                {c.previewUrl && <img src={assetUrl(c.previewUrl)!} alt={c.label ?? ''} className="w-full h-32 object-cover rounded" />}
-                <div className="flex items-center justify-between">
-                  <span className="text-body-sm font-medium">{c.sourceProvider}</span>
-                  <span className="text-caption text-primary-muted">{Math.round((c.matchConfidence ?? 0) * 100)}% match</span>
-                </div>
-                {c.sourceUrl && <a href={c.sourceUrl} target="_blank" rel="noopener" className="text-caption text-primary-accent hover:underline">View source →</a>}
-                {c.licenceDetails && (
-                  <div className="text-caption text-primary-muted">
-                    {c.licenceDetails.label} {c.licenceDetails.requiresAttribution && '· Attribution required'}
-                  </div>
-                )}
-                <button onClick={() => handleImportCandidate(c.id)} disabled={!!actionLoading} className={`${smallBtn} w-full`}>
-                  Import this model
-                </button>
-              </div>
-            ))}
-          </div>
-          <button onClick={handleSearchCandidates} disabled={!!actionLoading} className={`${smallBtn} mt-4`}>
-            Search for more candidates
-          </button>
-        </Card>
-      )}
-
-      {/* AI Previews */}
-      {aiPreviews.length > 0 && (
-        <Card title={`AI Previews (${aiPreviews.length})`}>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {aiPreviews.map((a) => (
-              <div key={a.id} className="border border-gray-200 rounded-lg overflow-hidden">
-                {a.assetUrl && <img src={assetUrl(a.assetUrl)!} alt={a.label ?? ''} className="w-full h-24 object-cover" />}
-                <div className="p-2 text-caption text-primary-muted">{a.label}</div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* Material Mappings */}
-      {webAsset?.materialMappings && (
-        <Card title="Material Mappings">
-          <div className="space-y-3">
-            {webAsset.materialMappings.entries.map((entry) => (
-              <div key={entry.name} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
-                <div>
-                  <span className="text-body-sm font-medium text-primary-text">{entry.name}</span>
-                  <span className="text-caption text-primary-muted ml-2">{Math.round(entry.triangleShare * 100)}% of mesh</span>
-                </div>
-                <select
-                  value={mappings[entry.name] ?? entry.category}
-                  onChange={(e) => { setMappings({ ...mappings, [entry.name]: e.target.value as MaterialCategory }); setMappingDirty(true); }}
-                  className={inputClass + ' w-40'}
-                >
-                  {MATERIAL_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>{cat.replace(/_/g, ' ')}</option>
-                  ))}
-                </select>
-              </div>
-            ))}
-            {mappingDirty && (
-              <button onClick={handleSaveMappings} disabled={mappingSaving} className={primaryBtn}>
-                {mappingSaving ? 'Saving...' : 'Save mappings'}
-              </button>
-            )}
-          </div>
-        </Card>
-      )}
-
-      {/* Identity Decision */}
-      {webAsset && (
-        <Card title="Identity Verification">
-          <div className="flex items-center gap-3 mb-4">
-            <IdentityBadge status={webAsset.identityVerificationStatus} />
-            <span className="text-body-sm text-primary-muted">
-              {webAsset.identityVerificationStatus === 'VERIFIED_EXACT' ? 'Exact match confirmed' :
-               webAsset.identityVerificationStatus === 'APPROVED_APPROXIMATE' ? 'Approved as approximate' :
-               webAsset.identityVerificationStatus === 'REJECTED' ? 'Rejected' : 'Not yet verified'}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => handleIdentityDecision('VERIFIED_EXACT')} disabled={!!actionLoading} className={smallBtn}>Mark as exact match</button>
-            <button onClick={() => handleIdentityDecision('APPROVED_APPROXIMATE')} disabled={!!actionLoading} className={smallBtn}>Approve as approximate</button>
-            <button onClick={() => handleIdentityDecision('REJECTED')} disabled={!!actionLoading} className={`${smallBtn} text-red-600 border-red-200`}>Reject</button>
-          </div>
-        </Card>
-      )}
-
-      {/* Render Capture */}
-      {webAsset && isReadyForReview && (
-        <Card title="Render Capture">
-          <p className="text-body-sm text-primary-muted mb-3">Capture labelled renders from the 3D model for the public configurator.</p>
-          <button onClick={handleCaptureRenders} disabled={!!actionLoading} className={primaryBtn}>
-            {actionLoading === 'Capturing renders...' ? 'Capturing...' : `Capture ${CAMERA_VIEWS.length} renders`}
-          </button>
-          {renders.length > 0 && (
-            <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mt-4">
-              {renders.map((r) => (
-                <div key={r.id} className="border border-gray-200 rounded overflow-hidden">
-                  {r.assetUrl && <img src={assetUrl(r.assetUrl)!} alt={r.label ?? ''} className="w-full h-16 object-cover" />}
-                  <div className="p-1 text-caption text-primary-muted text-center truncate">{r.label}</div>
-                </div>
+      <Card title={`Features (${features.length})`}>
+        {editing ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {featureDrafts.length === 0 && <p className="text-body-sm text-primary-muted">No features yet. Add the equipment this variant has.</p>}
+              {featureDrafts.map((feature, index) => (
+                <span key={`${feature.name}-${index}`} className="inline-flex items-center gap-1.5 rounded-full border border-primary-border bg-white px-3 py-1 text-caption text-primary-text">
+                  {feature.name}
+                  <span className="text-primary-muted">· {feature.category}</span>
+                  <button type="button" aria-label={`Remove ${feature.name}`} className="ml-0.5 text-primary-muted hover:text-red-600" onClick={() => setFeatureDrafts((current) => current.filter((_, i) => i !== index))}>×</button>
+                </span>
               ))}
             </div>
-          )}
-        </Card>
-      )}
-
-      {/* QA Report */}
-      {vehicle.qa && (
-        <Card title="Quality Assurance">
-          <div className={`text-body-sm font-medium mb-2 ${vehicle.qa.passed ? 'text-green-700' : 'text-red-700'}`}>
-            {vehicle.qa.passed ? 'Passed' : 'Issues found'}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                className={inputClass}
+                value={newFeature.name}
+                placeholder="Add a feature, e.g. Ventilated Seats"
+                onChange={(event) => setNewFeature((current) => ({ ...current, name: event.target.value }))}
+                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addFeature(); } }}
+              />
+              <select className={`${inputClass} sm:w-40`} value={newFeature.category} onChange={(event) => setNewFeature((current) => ({ ...current, category: event.target.value }))}>
+                {FEATURE_CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+              </select>
+              <button type="button" className={smallBtn} onClick={addFeature}>Add</button>
+            </div>
+            <button type="button" onClick={() => void saveEdit()} disabled={saving} className={primaryBtn}>{saving ? 'Saving…' : 'Save details'}</button>
           </div>
-          {vehicle.qa.blocking.length > 0 && (
-            <div className="space-y-1 mb-3">
-              <span className="text-caption font-medium text-red-700">Blocking:</span>
-              {vehicle.qa.blocking.map((b, i) => <div key={i} className="text-caption text-red-600 ml-2">· {b}</div>)}
-            </div>
-          )}
-          {vehicle.qa.warnings.length > 0 && (
-            <div className="space-y-1">
-              <span className="text-caption font-medium text-amber-700">Warnings:</span>
-              {vehicle.qa.warnings.map((w, i) => <div key={i} className="text-caption text-amber-600 ml-2">· {w}</div>)}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {/* Job Logs */}
-      {latestJob?.log && latestJob.log.length > 0 && (
-        <Card title={`Job Logs (${latestJob.log.length})`}>
-          <div className="max-h-64 overflow-y-auto space-y-1 font-mono text-caption">
-            {latestJob.log.map((entry, i) => (
-              <div key={i} className={`flex gap-2 ${entry.level === 'error' ? 'text-red-600' : entry.level === 'warn' ? 'text-amber-600' : 'text-primary-muted'}`}>
-                <span className="text-gray-400 shrink-0">{new Date(entry.at).toLocaleTimeString()}</span>
-                <span>[{entry.stage}]</span>
-                <span>{entry.message}</span>
+        ) : features.length ? (
+          <div className="space-y-4">
+            {featureGroups.map(([category, names]) => (
+              <div key={category}>
+                <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-primary-muted">{category}</p>
+                <div className="flex flex-wrap gap-2">
+                  {names.map((name) => (
+                    <span key={name} className="rounded-full bg-[#F2FBF0] px-3 py-1 text-caption text-primary-text">{name}</span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
-        </Card>
-      )}
+        ) : (
+          <Notice tone="warn">
+            No features yet. Use <strong>Fill missing details</strong> to fetch manufacturer equipment, or add them with Edit details.
+          </Notice>
+        )}
+      </Card>
 
-      {/* Approve / Reject / Publish */}
-      {isReadyForReview && (
-        <Card title="Review Decision">
-          <Field label="Note (optional)">
-            <input value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} placeholder="Add a note..." />
-          </Field>
-          <div className="flex flex-wrap gap-2 mt-4">
-            <button onClick={handleApprove} disabled={!!actionLoading} className={primaryBtn}>
-              {actionLoading === 'Approving...' ? 'Approving...' : 'Approve'}
-            </button>
-            <button onClick={handleReject} disabled={!!actionLoading} className={`${smallBtn} text-red-600 border-red-200`}>
-              {actionLoading === 'Rejecting...' ? 'Rejecting...' : 'Reject'}
-            </button>
-            {vehicle.assetStatus === 'APPROVED' && vehicle.publicationStatus !== 'PUBLISHED' && (
-              <button onClick={() => handlePublish(false)} disabled={!!actionLoading} className={`${smallBtn} bg-green-600 text-white border-green-600`}>
-                {actionLoading === 'Publishing...' ? 'Publishing...' : 'Publish'}
-              </button>
-            )}
-            {vehicle.publicationStatus === 'PUBLISHED' && (
-              <button onClick={handleUnpublish} disabled={!!actionLoading} className={`${smallBtn} text-amber-600 border-amber-200`}>
-                {actionLoading === 'Unpublishing...' ? 'Unpublishing...' : 'Unpublish'}
-              </button>
-            )}
+      <Card title={`Colour photos (${photos.length}/${colours.length})`}>
+        {photos.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {photos.map((colour) => (
+              <figure key={colour.id} className="overflow-hidden rounded-lg border border-gray-200">
+                <img src={assetUrl(colour.renderingParameters?.imageUrl)!} alt={colour.name} className="h-24 w-full object-cover" />
+                <figcaption className="flex items-center gap-1.5 px-2 py-1.5 text-caption text-primary-muted">
+                  <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: colour.previewHex }} />
+                  <span className="truncate">{colour.name}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
-        </Card>
+        ) : (
+          <Notice tone="warn">
+            No manufacturer colour photos are attached. Use <strong>Refresh from manufacturer</strong> above, or add colours with photos from Add Vehicle.
+          </Notice>
+        )}
+        <p className="mt-3 text-caption text-primary-muted">Manufacturer imagery is current-model reference; confirm colour availability for this variant before publishing.</p>
+      </Card>
+
+      <Card title={published ? 'Live on the site' : 'Publish this car'}>
+        {published ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-body-sm text-primary-muted">
+              This car is visible to customers. Unpublish it to take it offline while keeping all details.
+            </p>
+            <a href={`/vehicles/${vehicle.slug}`} target="_blank" rel="noreferrer" className={smallBtn}>View live page</a>
+            <button type="button" onClick={unpublish} disabled={!!action} className={`${smallBtn} border-amber-200 text-amber-700`}>
+              {action || 'Unpublish'}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-body-sm text-primary-muted">
+              Publishing makes this car visible on the website immediately, using the colour photos above.
+            </p>
+            <button type="button" onClick={publish} disabled={!!action || editing} className={`${primaryBtn} disabled:opacity-50`}>
+              {action || 'Publish now'}
+            </button>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Detail({ label, value, hint, href }: { label: string; value: string | number | null | undefined; hint?: string; href?: string }) {
+  const text = value == null || value === '' ? 'Not set' : String(value);
+  const missing = value == null || value === '';
+  return (
+    <div>
+      <p className="text-caption uppercase tracking-wide text-primary-muted">{label}</p>
+      {href && !missing ? (
+        <a href={href} target="_blank" rel="noreferrer" className="mt-1 block break-all text-body-sm font-medium text-primary-accent hover:underline">{text}</a>
+      ) : (
+        <p className={`mt-1 text-body-sm font-medium ${missing ? 'text-primary-muted' : 'text-primary-text'}`}>{text}</p>
       )}
+      {hint && <p className="text-caption text-primary-muted">{hint}</p>}
     </div>
   );
 }

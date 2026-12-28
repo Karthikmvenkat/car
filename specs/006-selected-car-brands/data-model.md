@@ -1,0 +1,2 @@
+# Data model
+VehicleBrandSelection: singleton id=default, brandNames PostgreSQL string array, version integer>=1, updatedById and updatedAt. Database singleton/version checks. Missing row represents an empty list/version0. No vehicle or brand foreign key, so selection never imports/deletes inventory records. Names are canonicalized at save and case/whitespace matched at admission. Audit action VEHICLE_BRANDS_SELECTED stores actor, version and selected-count only; audit failure rolls back the selection update.

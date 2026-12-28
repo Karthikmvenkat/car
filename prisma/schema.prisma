@@ -13,11 +13,76 @@ enum QuotationStatus {
   CLOSED
 }
 
+model QuotationSettings {
+  id          String   @id @default("default")
+  values      Json
+  version     Int      @default(1)
+  updatedById String
+  updatedAt   DateTime @updatedAt
+}
+
+model VehicleBrandSelection {
+  id          String   @id @default("default")
+  brandNames  String[]
+  version     Int      @default(1)
+  updatedById String
+  updatedAt   DateTime @updatedAt
+}
+
+// One row per variant from a dealer price-list sheet. Feeds both the vehicle
+// catalog (bulk add/sync) and quotation auto-fill.
+model PriceListRow {
+  id               String   @id @default(uuid())
+  make             String
+  model            String
+  variant          String
+  year             Int
+  fuelType         String
+  transmission     String
+  colour           String   @default("")
+  registration     String   @default("") // home registration state, e.g. PY / BH / TN
+  stock            String   @default("")
+  exShowroom       Int // paise
+  tcs              Int      @default(0)
+  insurance1Plus3  Int      @default(0)
+  insurance3Plus3  Int      @default(0)
+  registrationPy   Int      @default(0)
+  registrationBh   Int      @default(0)
+  registrationTn   Int      @default(0)
+  tempCharges      Int      @default(0)
+  fastTag          Int      @default(0)
+  extendedWarranty Int      @default(0)
+  accessories      Int      @default(0)
+  transportCharges Int      @default(0)
+  affidavit        Int      @default(0)
+  sourceFile       String
+  rowNumber        Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([make, model, variant, year, fuelType, transmission, colour])
+  @@index([make, model])
+}
+
+model SiteBranding {
+  id           String   @id @default("default")
+  siteName     String
+  websiteTitle String
+  adminTitle   String
+  iconPng      Bytes?
+  version      Int      @default(1)
+  updatedById  String
+  updatedAt    DateTime @updatedAt
+}
+
 model QuotationRequest {
   id              String @id @default(uuid())
   requestKey      String @unique
   inputHash       String
   vehicleSnapshot Json
+  // Registration state chosen by the customer (PY / BH / TN) — matches the
+  // dealer price sheet's registration columns used for the proforma.
+  registrationState String?
   phone           String
   email           String
   consentVersion  Int @default(1)
@@ -169,6 +234,7 @@ model User {
   assignedLeads Enquiry[]  @relation("AssignedLead")
   auditLogs     AuditLog[]
   notes         EnquiryNote[]
+  vendor        Vendor?
 
   @@index([email])
   @@index([role])
@@ -182,6 +248,7 @@ enum Role {
   SALES_MANAGER
   CONTENT_EDITOR
   ANALYST
+  VENDOR
 }
 
 enum UserStatus {
@@ -205,6 +272,7 @@ model Brand {
 
   models    Model[]
   vehicles  Vehicle[]
+  vendors   VendorBrand[]
 }
 
 model Model {
@@ -248,6 +316,10 @@ model Vehicle {
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
+  // Registration state used for the on-road price (TN / PY / BH),
+  // matching the dealer price sheet and quotation registration columns.
+  registrationState String?
+
   // 3D configurator / asset pipeline
   generation        String?
   market            String?
@@ -260,9 +332,20 @@ model Vehicle {
   publicationStatus PublicationStatus @default(UNPUBLISHED)
   configuratorPublishedAt DateTime?
 
+  // Vendor submissions: vendor-owned inventory awaiting / cleared by admin verification.
+  vendorId             String?
+  vendorApprovalStatus VendorVehicleStatus?
+  vendorReviewNote     String?
+  vendorSubmittedAt    DateTime?
+  vendorAvailable      Boolean            @default(true)
+  registrationNumber   String?
+  seatingCapacity      Int?
+
   brand         Brand            @relation(fields: [brandId], references: [id])
+  vendor        Vendor?          @relation(fields: [vendorId], references: [id])
   model         Model            @relation(fields: [modelId], references: [id])
   location      Location?        @relation(fields: [locationId], references: [id])
+  locations     Location[]       @relation("VehicleLocations")
   images        VehicleImage[]
   features      VehicleFeature[]
   favorites     Favorite[]
@@ -283,6 +366,8 @@ model Vehicle {
   @@index([bodyStyle])
   @@index([fuelType])
   @@index([featured])
+  @@index([vendorId])
+  @@index([vendorApprovalStatus])
 }
 
 enum VehicleCondition {
@@ -502,10 +587,12 @@ model Location {
   email     String?
   timezone  String    @default("America/New_York")
   active    Boolean   @default(true)
+  version   Int       @default(1)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
   vehicles  Vehicle[]
+  assignedVehicles Vehicle[] @relation("VehicleLocations")
 }
 
 // ============================================
@@ -728,4 +815,90 @@ model Notification {
   @@index([userId])
   @@index([read])
   @@index([createdAt])
+}
+
+// ============================================
+// VENDOR MANAGEMENT
+// ============================================
+
+enum VendorStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum VendorVehicleStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  REQUIRES_CORRECTION
+}
+
+enum VendorTokenType {
+  SETUP
+  RESET
+}
+
+model Vendor {
+  id               String       @id @default(cuid())
+  registrationId   String       @unique
+  businessName     String
+  contactPerson    String
+  address          String
+  city             String
+  state            String
+  pincode          String
+  gstNumber        String       @unique
+  mobile           String
+  email            String       @unique
+  status           VendorStatus @default(PENDING)
+  termsAcceptedAt  DateTime
+  requestedPasswordHash String?
+  requestedBrandIds String[]   @default([])
+  internalRemarks  String?
+  infoRequestNote  String?
+  infoRequestedAt  DateTime?
+  rejectionReason  String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  userId           String?      @unique
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  user     User?          @relation(fields: [userId], references: [id])
+  brands   VendorBrand[]
+  vehicles Vehicle[]
+  tokens   VendorToken[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model VendorBrand {
+  vendorId  String
+  brandId   String
+  createdAt DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  brand  Brand  @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@id([vendorId, brandId])
+  @@index([brandId])
+}
+
+model VendorToken {
+  id        String          @id @default(cuid())
+  vendorId  String
+  userId    String
+  type      VendorTokenType
+  tokenHash String          @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime        @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
 }

@@ -1,0 +1,13 @@
+{
+  "name": "PrimeDrive4U",
+  "short_name": "PrimeDrive4U",
+  "description": "Discover the right car with transparent pricing, thoughtful guidance and a better buying experience.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F8F2",
+  "theme_color": "#0B3320",
+  "icons": [
+    { "src": "/branding/seo/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/branding/seo/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

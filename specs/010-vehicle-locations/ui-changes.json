@@ -1,0 +1,100 @@
+{
+  "purpose": "Location functionality preserving existing green branding and workflows",
+  "files": [
+    {
+      "path": "apps/web/app/layout.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "d7dbc0333f46685fc62e005be43f65ab6a4fafe9cbb881ae70972b1e40a617fb",
+      "baselineSha256": "5e9859d7daf2f106938c19c2c616fcf932aa8602711186b256810982e20c6b73",
+      "previousSha256": "037e04d31f497c79c6577397cccf378ff441e85e2eb43cf6c7b69c828cb45380"
+    },
+    {
+      "path": "apps/web/components/layout/Navbar.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "20ef0fe73c4cb4cf5f875d1a2df53e2be7b0a0cff79b1623bdc115b4dd19863e",
+      "baselineSha256": "f1fe205cbaef66fdc9dc197e5762ec56f75bd4095677b99eff1408039450b3f8",
+      "previousSha256": "496ad42ef8322e24d5cdaca3ea1857d539364cc42158e515da2aac10049d19c9"
+    },
+    {
+      "path": "apps/web/lib/use-published-vehicles.ts",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "79e375cab36f29c7285968e7d1d3ec8f7e4dd5ca17f92fca1c8665a3c49d1213",
+      "baselineSha256": "5cd6c39c1ff29e162fa3365873ea61b3b9e9b3f1476eef1be276bf1b54d102b7"
+    },
+    {
+      "path": "apps/web/app/admin/layout.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "cc60b13e379c11407535bb9ab68878330bf9e423876717c75859a475872752e2",
+      "baselineSha256": "9b68e63e8fb39d9122143e6a1c0ac1ac95aa57e07e46a36783ca2d80fb0c0307",
+      "previousSha256": "69dd6ffb72703673c9dd3d1c521d9069b271c0a61c6b4bc9934ea4e50a9a47f4"
+    },
+    {
+      "path": "apps/web/app/admin/vehicles/new/page.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "9568ea793fcb9b33290a6d115a07587da8e855231d42053cb682229169ed788d",
+      "baselineSha256": "ed4cc144a4d131a3f86da51d501fc6e055289cf4932f618f157accc885650454",
+      "previousSha256": "b622b26e9718e6de9ed2d2cf7db03630b3cc6f2b1207bf84ecddf9716e433ee3"
+    },
+    {
+      "path": "apps/web/app/admin/vehicles/pipeline/page.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "40aab597d5f280b26df08c7937fd18a6fe1ac9726ad64434d1e52ff6cf15c3ea",
+      "baselineSha256": "ef6a85e8116b7824c33b1c199014dc354a71da18847fff6c3558df4cf3ea3066"
+    },
+    {
+      "path": "apps/web/lib/types.ts",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "939f8da67be8ec2688c9d5e43048ef6dfd33e92083fe7f443698fa5492ae997c",
+      "baselineSha256": "c2dd01d053f4cd8b02e4acc398b3266fafa072202bf61f337e7db20a4066ea13"
+    },
+    {
+      "path": "apps/web/components/vehicles/PublicConfigurator.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "e5ff0166e2b16c8b18f3671fd51b8c2f17fd2fcaf3fadd8aa6819651400f7c6f",
+      "baselineSha256": "9974df682121351bcb14272381cb9a0f73c3859313579f163cb17f93036dfdcf",
+      "previousSha256": "06c315d0580a977fc5b45cbdbe6fc0dd231fec46aa853762df4479e405026ef0"
+    },
+    {
+      "path": "apps/web/lib/configurator-types.ts",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "9793e184bf801988ef7636841e8ebbbea00a9475ddd82c6c6952bff5d13f6792",
+      "baselineSha256": "3207fbf655e49b7bcf2c4c07c99193c6277115102bd482e04b5eee16b4f69c13"
+    },
+    {
+      "path": "apps/web/contexts/LocationContext.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "eafd749662f02744e998b11d0119d0eedc201387b481d2110192c988132b67d9",
+      "added": true
+    },
+    {
+      "path": "apps/web/components/layout/LocationPicker.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "f3e0f8d28151612b0d4710ff7f53715304b24afea51ea0d90f4319ff38df79f6",
+      "added": true
+    },
+    {
+      "path": "apps/web/app/admin/locations/page.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "4b65be996471c080b22402d147e6885b52a0e5c22b279fa26b901f3f6c038af9",
+      "added": true
+    },
+    {
+      "path": "apps/web/components/admin/VehicleLocationsEditor.tsx",
+      "reason": "User-requested admin locations, customer location picker and multi-location car assignments",
+      "sha256": "5bbddb43872af90e10ef5399f01b5b209981efbf91e0519b90c729c0332714ee",
+      "added": true
+    },
+    {
+      "path": "apps/web/components/home/VehicleSearch.tsx",
+      "reason": "Preserve filter controls and reset homepage search when location changes",
+      "baselineSha256": "bfb45212c3831233e17add74f77958c414bdfbf35cb5f34c1b99a4635e9c6848",
+      "sha256": "c6b7a001be2330d911b74bf2c9067d92d989c49411cd8896270d13161c588068"
+    },
+    {
+      "path": "apps/web/app/vehicles/page.tsx",
+      "reason": "Preserve filter controls and reset homepage search when location changes",
+      "baselineSha256": "c5d87d055a4ea90f232d9d90bea0e1a050af8ea9663a8b1b82e8daf6d04a1a93",
+      "sha256": "e6bb9ffbf11e6ca0746abf48d4996eb62c84cadef8e5917481a2ddcf20e36d9d"
+    }
+  ]
+}

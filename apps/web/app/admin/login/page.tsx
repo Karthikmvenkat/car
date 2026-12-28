@@ -1,11 +1,14 @@
 'use client';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSiteBranding } from '@/contexts/SiteBrandingContext';
 import { isStaffRole } from '@/lib/admin-auth';
 
 export default function AdminLoginPage() {
+  const branding = useSiteBranding();
   const router = useRouter();
   const { login, logout, user, isLoading } = useAuth();
   const [email, setEmail] = useState('');
@@ -53,14 +56,12 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary-accent flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-lg">C</span>
-          </div>
+          <div className="flex justify-center mb-4"><BrandLogo /></div>
           <h1 className="text-heading-md font-semibold text-primary-text mb-1">
             Admin Login
           </h1>
           <p className="text-body-sm text-primary-muted">
-            Sign in to manage your CarPal dashboard
+            Sign in to manage your {branding.siteName} dashboard
           </p>
         </div>
 

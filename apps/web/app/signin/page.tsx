@@ -174,7 +174,7 @@ export default function SignInPage() {
               Welcome Back
             </h1>
             <p className="text-body-md text-primary-muted">
-              Sign in to your CarPal account
+              Sign in to your PrimeDrive4U account
             </p>
           </div>
 

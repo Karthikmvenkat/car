@@ -87,6 +87,9 @@ async function run() {
     }});
     const nestedModules=path.join(workspace,'apps','web','node_modules');
     if(fs.existsSync(nestedModules))await fsp.symlink(nestedModules,path.join(webApp,'node_modules'),process.platform==='win32'?'junction':'dir');
+    // The deployed runtime override must never leak into the isolated copy.
+    await fsp.mkdir(path.join(webApp,'public'),{recursive:true});
+    await fsp.writeFile(path.join(webApp,'public','api-config.json'),JSON.stringify({api:env.CAR_E2E_API_URL}));
     await fsp.appendFile(path.join(webApp,'next.config.js'), '\nconst e2eHeaders = module.exports.headers;\nmodule.exports.headers = async () => [...(e2eHeaders ? await e2eHeaders() : []), {source:"/:path*",headers:[{key:"X-Car-E2E-Run",value:process.env.CAR_E2E_RUN_ID}]}];\n');
     const web = start([require.resolve('next/dist/bin/next'),'dev','--hostname','127.0.0.1','--port',String(webPort)],webApp,'web',{
       NODE_ENV:'development', NEXT_PUBLIC_API_URL:env.CAR_E2E_API_URL, NEXT_PUBLIC_ASSET_BASE_URL:`http://127.0.0.1:${apiPort}`, CARPAL_BUILD_DIR:`.next-e2e-${id}`,

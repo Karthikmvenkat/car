@@ -7,7 +7,7 @@ const workspace = path.resolve(__dirname, '..');
 const baseline = JSON.parse(fs.readFileSync(path.join(workspace, 'specs/001-production-baseline/ui-baseline.json'), 'utf8'));
 const failures = [];
 const approved = new Map();
-for (const manifest of ['specs/004-playwright-regression/ui-functional-fixes.json','specs/005-quotation-requests/ui-changes.json']) {
+for (const manifest of ['specs/004-playwright-regression/ui-functional-fixes.json','specs/005-quotation-requests/ui-changes.json','specs/006-selected-car-brands/ui-changes.json','specs/007-site-branding/ui-changes.json','specs/008-inventory-actions-fix/ui-changes.json','specs/009-chakra-branding/ui-changes.json','specs/010-vehicle-locations/ui-changes.json']) {
   const corrections = JSON.parse(fs.readFileSync(path.join(workspace, manifest), 'utf8'));
   for (const file of corrections.files) {
     if (approved.has(file.path) && file.previousSha256 !== approved.get(file.path).sha256) failures.push(`Broken correction history: ${file.path}`);
@@ -15,7 +15,10 @@ for (const manifest of ['specs/004-playwright-regression/ui-functional-fixes.jso
   }
 }
 function matches(absolute, expected) {
-  const original = fs.readFileSync(absolute, 'utf8');
+  const bytes = fs.readFileSync(absolute);
+  // Supplied logo/image assets are binary; compare their exact bytes first.
+  if (crypto.createHash('sha256').update(bytes).digest('hex') === expected) return true;
+  const original = bytes.toString('utf8');
   const text = original.replace(/\r\n/g, '\n');
   // Git checks out platform-specific newlines; the original capture contained both.
   return [original, text, text.replace(/\n/g, '\r\n')].some(value => crypto.createHash('sha256').update(value).digest('hex') === expected);

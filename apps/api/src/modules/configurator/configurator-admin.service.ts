@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requireSelectedVehicleBrand } from '../brands/vehicle-brand-selection';
+import { requireActiveLocations } from '../locations/location-policy';
 import { StorageService } from './storage/storage.service';
 import { JobQueueService } from './pipeline/job-queue.service';
 import { PipelineService } from './pipeline/pipeline.service';
 import { ModelDiscoveryService, MAX_MODEL_BYTES, toVehicleQuery } from './discovery/model-discovery.service';
+import { lookupVehicleDetails } from './discovery/vehicle-details-lookup';
+import { discoverManufacturerPhotos } from './images/manufacturer-photos';
 import { checkGlbHeader } from './gltf/gltf-io';
 import { applyAdminMapping, MaterialMapping } from './gltf/material-classifier';
 import { buildRenderingParameters } from './colours/colour-presets';
@@ -13,8 +17,6 @@ import {
   ColourInputDto, CreateConfiguratorVehicleDto, IdentityDecisionDto, ModelUploadDto,
   RenderUploadDto, UpdateConfiguratorVehicleDto, UpdateMaterialMappingsDto,
 } from './dto/configurator.dto';
-import * as fs from 'fs/promises';
-import * as path from 'path';
 
 export const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_RENDER_BYTES = 6 * 1024 * 1024;
@@ -23,73 +25,20 @@ export function slugify(text: string): string {
   return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
 
-const API_ORIGIN = (process.env.API_BASE_URL || 'http://localhost:4000').replace(/\/$/, '');
-
-interface SharedCatalogEntry {
-  filename: string;
-  sourceUrl: string;
-  label: string;
-  bodyPaintMaterials: string[];
-  entries: { material: string; category: string }[];
-  dimensions: { length: number; width: number; height: number };
-  licence: { source: string; sourceUrl: string };
+/** Dealer sheets are written in capitals; these fields read better in title case. */
+function titleCaseWords(text: string) {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed !== trimmed.toUpperCase()) return trimmed;
+  return trimmed
+    .split(/\s+/)
+    .map((word) => {
+      if (!word) return word;
+      const core = word.replace(/[^A-Za-z0-9]/g, '');
+      const isAcronym = word === word.toUpperCase() && core.length <= 3;
+      return isAcronym || /[0-9]/.test(core) ? word : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
 }
-
-/** Generic CC0 base models reused per body style so every vehicle shows a 3D preview immediately.
- *  These are placeholders — replace with a licensed exact model before selling the specific car. */
-const SHARED_MODEL_CATALOG: Record<string, SharedCatalogEntry> = {
-  SUV: {
-    filename: 'suv-cc0.glb',
-    sourceUrl: 'https://poly.pizza/m/e5fbf2ee-5c9e-47d5-8ab6-80cacd463baa',
-    label: 'Poly Pizza — SUV (CC0)',
-    bodyPaintMaterials: ['White'],
-    entries: [
-      { material: 'White', category: 'BODY_PAINT' },
-      { material: 'Windows', category: 'GLASS' },
-      { material: 'Grey', category: 'TRIM' },
-      { material: 'Black', category: 'TRIM' },
-      { material: 'Headlights', category: 'LIGHTS' },
-      { material: 'TailLights', category: 'LIGHTS' },
-    ],
-    dimensions: { length: 4.209, width: 2.111, height: 1.528 },
-    licence: { source: 'Poly Pizza', sourceUrl: 'https://poly.pizza/m/e5fbf2ee-5c9e-47d5-8ab6-80cacd463baa' },
-  },
-  SEDAN: {
-    filename: 'generic-sedan.glb',
-    sourceUrl: 'https://poly.pizza/m/59a67a6c-490e-472e-bae6-5a4d2541f1c7',
-    label: 'Poly Pizza — Car (CC0)',
-    bodyPaintMaterials: ['Blue'],
-    entries: [
-      { material: 'Blue', category: 'BODY_PAINT' },
-      { material: 'Windows', category: 'GLASS' },
-      { material: 'Black', category: 'TRIM' },
-      { material: 'Grey', category: 'TRIM' },
-      { material: 'Headlights', category: 'LIGHTS' },
-      { material: 'TailLights', category: 'LIGHTS' },
-    ],
-    dimensions: { length: 4.221, width: 1.807, height: 1.177 },
-    licence: { source: 'Poly Pizza', sourceUrl: 'https://poly.pizza/m/59a67a6c-490e-472e-bae6-5a4d2541f1c7' },
-  },
-  COUPE: {
-    filename: 'sports-car.glb',
-    sourceUrl: 'https://poly.pizza/m/1mkmFkAz5v',
-    label: 'Poly Pizza — Sports Car (CC0)',
-    bodyPaintMaterials: ['White'],
-    entries: [
-      { material: 'White', category: 'BODY_PAINT' },
-      { material: 'Windows', category: 'GLASS' },
-      { material: 'Grey', category: 'TRIM' },
-      { material: 'Headlights', category: 'LIGHTS' },
-      { material: 'TailLights', category: 'LIGHTS' },
-      { material: 'Black', category: 'TRIM' },
-    ],
-    dimensions: { length: 3.927, width: 1.872, height: 1.203 },
-    licence: { source: 'Poly Pizza', sourceUrl: 'https://poly.pizza/m/1mkmFkAz5v' },
-  },
-};
-
-/** Fields whose change alters vehicle identity → model match + AI prompts must be redone. */
-const IDENTITY_FIELDS = ['generation', 'market', 'variant', 'bodyType'] as const;
 
 @Injectable()
 export class ConfiguratorAdminService {
@@ -104,11 +53,18 @@ export class ConfiguratorAdminService {
   // ── Vehicles ───────────────────────────────────────────────────────────
 
   async createVehicle(dto: CreateConfiguratorVehicleDto, userId?: string) {
+    const selectedMake = await requireSelectedVehicleBrand(this.prisma, dto.make);
+    const locationIds = dto.locationIds ?? [];
+    const locations = locationIds.length ? await requireActiveLocations(this.prisma, locationIds) : [];
     if (dto.photoMode && (!dto.price || dto.colours.some((c) => !c.imageUrl))) {
       throw new BadRequestException('Photo mode requires a positive price and an image for every colour.');
     }
     this.assertUniqueColourNames(dto.colours);
-    const brand = await this.findOrCreateBrand(dto.make.trim());
+    const featureRows = (dto.features ?? [])
+      .map((feature) => ({ name: feature.name.trim(), category: feature.category?.trim() || null }))
+      .filter((feature) => feature.name)
+      .filter((feature, index, all) => all.findIndex((other) => other.name.toLowerCase() === feature.name.toLowerCase()) === index);
+    const brand = await this.findOrCreateBrand(selectedMake);
     const model = await this.findOrCreateModel(brand.id, dto.model.trim(), dto.bodyType);
     const slug = await this.uniqueSlug(slugify(`${brand.name} ${model.name} ${dto.year} ${dto.variant}`));
 
@@ -116,11 +72,14 @@ export class ConfiguratorAdminService {
       data: {
         slug,
         brandId: brand.id,
+        locationId: locationIds[0] ?? null,
+        ...(locations.length ? { locations: { connect: locations } } : {}),
         modelId: model.id,
         variant: dto.variant.trim(),
         year: dto.year,
         generation: dto.generation?.trim() || null,
         market: dto.market?.trim() || null,
+        registrationState: dto.registrationState ?? null,
         condition: 'NEW',
         price: dto.price ?? 0,
         currency: dto.currency || 'INR',
@@ -137,25 +96,131 @@ export class ConfiguratorAdminService {
         specifications: (dto.specifications ?? undefined) as Prisma.InputJsonValue | undefined,
         manufacturerUrl: dto.manufacturerUrl || null,
         description: dto.description || null,
-        status: dto.photoMode ? 'AVAILABLE' : 'DRAFT',
-        assetStatus: dto.photoMode ? 'PUBLISHED' : 'DRAFT',
-        publicationStatus: dto.photoMode ? 'PUBLISHED' : 'UNPUBLISHED',
-        configuratorPublishedAt: dto.photoMode ? new Date() : null,
+        // Every new car — photo previews included — lands in inventory
+        // unpublished so a staff member can review and publish it. Cars go
+        // live on their manufacturer photos; no 3D package is required.
+        status: 'DRAFT',
+        assetStatus: 'APPROVED',
+        publicationStatus: 'UNPUBLISHED',
+        configuratorPublishedAt: null,
         colours: { create: dto.colours.map((c, i) => this.colourData(c, i)) },
+        ...(featureRows.length ? { features: { create: featureRows } } : {}),
       },
     });
     await this.audit(userId, 'configurator.vehicle.create', vehicle.id, { slug });
 
-    const job = dto.photoMode || dto.generateAssets === false ? null : await this.jobs.enqueue(vehicle.id, { requestedById: userId });
-    if (!dto.photoMode) await this.attachSharedBaseModel(vehicle.id, dto.bodyType);
-    return { vehicle: await this.getVehicle(vehicle.id), job: job?.job ?? null };
+    // 3D generation is no longer part of the create flow: waiting for a model
+    // used to hold cars back from going live. The listing publishes on photos.
+    return { vehicle: await this.getVehicle(vehicle.id), job: null };
+  }
+
+  /** Create or update a vehicle from a price-sheet row (bulk XLSX import).
+   *  Matches on (brand, model, variant case-insensitive, year) so re-importing
+   *  the same price list keeps the catalog in sync instead of duplicating cars. */
+  async upsertVehicleFromPriceRow(
+    row: {
+      make: string; model: string; variant: string; year: number;
+      fuelType: string; transmission: string; colour: string; exShowroom: number;
+      registration?: string;
+    },
+    opts: { bodyType?: string; publish?: boolean },
+    userId?: string,
+  ) {
+    const selectedMake = await requireSelectedVehicleBrand(this.prisma, row.make);
+    const brand = await this.findOrCreateBrand(selectedMake);
+    const modelName = titleCaseWords(row.model);
+    const model = await this.findOrCreateModel(brand.id, modelName, opts.bodyType);
+    const variant = titleCaseWords(row.variant);
+    const priceRupees = Math.round(row.exShowroom / 100); // sheet prices are paise; Vehicle.price is whole rupees
+    const colourName = titleCaseWords(row.colour) || 'Standard';
+    const fuelType = row.fuelType ? titleCaseWords(row.fuelType) : '';
+    const transmission = row.transmission ? titleCaseWords(row.transmission) : '';
+    const neutralHex = '#8a919c';
+    const neutralRendering = (hex: string) =>
+      ({ ...buildRenderingParameters(hex, 'metallic'), finish: 'metallic' }) as unknown as Prisma.InputJsonValue;
+    // The sheet's REGISTRATION column is the home state (TN / PY / BH) used
+    // for the on-road price and the quotation.
+    const state = (row.registration ?? '').trim().toUpperCase();
+    const registrationState = (['TN', 'PY', 'BH'] as const).find((value) => value === state) ?? null;
+
+    const existing = await this.prisma.vehicle.findFirst({
+      where: {
+        brandId: brand.id, modelId: model.id, year: row.year,
+        variant: { equals: variant, mode: 'insensitive' },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    if (existing) {
+      await this.prisma.vehicle.update({
+        where: { id: existing.id },
+        data: {
+          price: priceRupees || existing.price,
+          fuelType: fuelType || existing.fuelType,
+          transmission: transmission || existing.transmission,
+          ...(registrationState ? { registrationState } : {}),
+        },
+      });
+      const haveColour = colourName
+        ? await this.prisma.vehicleColour.findFirst({
+            where: { vehicleId: existing.id, name: { equals: colourName, mode: 'insensitive' } },
+            select: { id: true },
+          })
+        : null;
+      if (colourName && !haveColour) {
+        const count = await this.prisma.vehicleColour.count({ where: { vehicleId: existing.id } });
+        await this.prisma.vehicleColour.create({
+          data: {
+            vehicleId: existing.id, name: colourName, previewHex: neutralHex, finish: 'metallic',
+            availabilityStatus: 'UNVERIFIED', renderingParameters: neutralRendering(neutralHex), sortOrder: count,
+          },
+        });
+      }
+      await this.audit(userId, 'configurator.vehicle.price-sync', existing.id, { source: 'price-list' });
+      return { vehicleId: existing.id, created: false };
+    }
+
+    const slug = await this.uniqueSlug(slugify(`${brand.name} ${model.name} ${row.year} ${variant}`));
+    const publish = opts.publish ?? false;
+    const vehicle = await this.prisma.vehicle.create({
+      data: {
+        slug,
+        brandId: brand.id,
+        locationId: null,
+        modelId: model.id,
+        variant,
+        year: row.year,
+        condition: 'NEW',
+        price: priceRupees,
+        currency: 'INR',
+        priceVerified: true,
+        mileage: 0,
+        fuelType: fuelType || 'Petrol',
+        transmission: transmission || 'Manual',
+        bodyStyle: opts.bodyType || 'Sedan',
+        exteriorColor: colourName,
+        market: 'India',
+        registrationState,
+        status: publish ? 'AVAILABLE' : 'DRAFT',
+        assetStatus: publish ? 'PUBLISHED' : 'APPROVED',
+        publicationStatus: publish ? 'PUBLISHED' : 'UNPUBLISHED',
+        configuratorPublishedAt: publish ? new Date() : null,
+        colours: {
+          create: [{
+            name: colourName, previewHex: neutralHex, finish: 'metallic',
+            availabilityStatus: 'UNVERIFIED', renderingParameters: neutralRendering(neutralHex), sortOrder: 0,
+          }],
+        },
+      },
+    });
+    await this.audit(userId, 'configurator.vehicle.create', vehicle.id, { source: 'price-list' });
+    return { vehicleId: vehicle.id, created: true };
   }
 
   async listVehicles() {
     const vehicles = await this.prisma.vehicle.findMany({
-      where: { OR: [{ colours: { some: {} } }, { assetJobs: { some: {} } }] },
       include: {
-        brand: { select: { name: true } },
+        brand: { select: { name: true, slug: true, logoUrl: true } },
         model: { select: { name: true } },
         assetJobs: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, jobStatus: true, progress: true, processingStage: true, errorMessage: true, updatedAt: true } },
         assets: {
@@ -173,7 +238,9 @@ export class ConfiguratorAdminService {
       const thumb = v.assets.find((a) => a.assetType === 'THUMBNAIL') || v.assets.find((a) => a.assetType === 'AI_PREVIEW');
       return {
         id: v.id, slug: v.slug, make: v.brand.name, model: v.model.name, year: v.year, variant: v.variant, market: v.market,
+        brandSlug: v.brand.slug, brandLogoUrl: v.brand.logoUrl,
         assetStatus: v.assetStatus, publicationStatus: v.publicationStatus, colourCount: v._count.colours,
+        fuelType: v.fuelType, price: v.price, currency: v.currency, vehicleStatus: v.status, createdAt: v.createdAt,
         identity: web?.identityVerificationStatus ?? null, thumbnailUrl: thumb?.assetUrl ?? thumb?.previewUrl ?? null,
         thumbnailIsAi: thumb?.assetType === 'AI_PREVIEW', latestJob: v.assetJobs[0] ?? null, updatedAt: v.updatedAt,
       };
@@ -184,50 +251,185 @@ export class ConfiguratorAdminService {
     const vehicle = await this.prisma.vehicle.findUnique({
       where: { id },
       include: {
+        locations: { select: { id: true, name: true, city: true, active: true } },
         brand: true,
         model: true,
         colours: { orderBy: { sortOrder: 'asc' } },
+        features: { select: { name: true, category: true }, orderBy: [{ category: 'asc' }, { name: 'asc' }] },
         assets: { orderBy: [{ assetType: 'asc' }, { matchConfidence: 'desc' }, { createdAt: 'desc' }] },
         assetJobs: { orderBy: { createdAt: 'desc' }, take: 5 },
       },
     });
     if (!vehicle) throw new NotFoundException('Vehicle not found');
-    const qa = await this.pipeline.buildQaReport(id);
-    return { ...vehicle, providers: this.discovery.providerStatus(), aiImagesEnabled: !!process.env.OPENAI_API_KEY, qa };
+    return vehicle;
+  }
+
+  /** Edit the details shown on the review and public pages. */
+  async updateVehicle(id: string, dto: UpdateConfiguratorVehicleDto, userId?: string) {
+    await this.requireVehicle(id);
+
+    const featureRows = (dto.features ?? [])
+      .map((feature) => ({ name: feature.name.trim(), category: feature.category?.trim() || null }))
+      .filter((feature) => feature.name)
+      .filter((feature, index, all) => all.findIndex((other) => other.name.toLowerCase() === feature.name.toLowerCase()) === index);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.vehicle.update({
+        where: { id },
+        data: {
+          generation: dto.generation, market: dto.market, registrationState: dto.registrationState,
+          variant: dto.variant, bodyStyle: dto.bodyType,
+          fuelType: dto.fuelType, transmission: dto.transmission, drivetrain: dto.drivetrain,
+          interiorOptions: dto.interiorOptions, wheelOptions: dto.wheelOptions, price: dto.price,
+          priceVerified: dto.priceVerified, manufacturerUrl: dto.manufacturerUrl, description: dto.description,
+          specifications: dto.specifications as Prisma.InputJsonValue | undefined,
+        },
+      });
+      if (dto.features) {
+        await tx.vehicleFeature.deleteMany({ where: { vehicleId: id } });
+        if (featureRows.length) {
+          await tx.vehicleFeature.createMany({
+            data: featureRows.map((feature) => ({ vehicleId: id, ...feature })),
+          });
+        }
+      }
+    });
+    await this.audit(userId, 'configurator.vehicle.update', id, { fields: Object.keys(dto) });
+
+    return { vehicle: await this.getVehicle(id), reprocessing: false, job: null };
   }
 
   /**
-   * Update details. Only identity-affecting fields trigger reprocessing (from
-   * SEARCH_MODEL); price/spec/description edits never regenerate assets.
+   * Fill an existing car (typically a price-sheet import) with the same
+   * manufacturer data the Add Vehicle wizard fetches: specifications,
+   * equipment features and colour photos. Existing values are never
+   * overwritten, so staff edits and re-imports stay safe.
    */
-  async updateVehicle(id: string, dto: UpdateConfiguratorVehicleDto, userId?: string) {
-    const existing = await this.prisma.vehicle.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Vehicle not found');
-    const current: Record<string, unknown> = { ...existing, bodyType: existing.bodyStyle };
-    const identityChanged = IDENTITY_FIELDS.filter((f) => dto[f] !== undefined && (dto[f] || null) !== (current[f] ?? null));
-
-    await this.prisma.vehicle.update({
+  async enrichVehicle(id: string, userId?: string) {
+    const vehicle = await this.prisma.vehicle.findUnique({
       where: { id },
-      data: {
-        generation: dto.generation, market: dto.market, variant: dto.variant, bodyStyle: dto.bodyType,
-        fuelType: dto.fuelType, transmission: dto.transmission, drivetrain: dto.drivetrain,
-        interiorOptions: dto.interiorOptions, wheelOptions: dto.wheelOptions, price: dto.price,
-        priceVerified: dto.priceVerified, manufacturerUrl: dto.manufacturerUrl, description: dto.description,
-        specifications: dto.specifications as Prisma.InputJsonValue | undefined,
+      include: {
+        brand: true,
+        model: true,
+        colours: { orderBy: { sortOrder: 'asc' } },
+        features: { select: { name: true } },
       },
     });
-    await this.audit(userId, 'configurator.vehicle.update', id, { fields: Object.keys(dto), identityChanged });
+    if (!vehicle) throw new NotFoundException('Vehicle not found');
 
-    let job = null;
-    if (identityChanged.length) {
-      // The previously verified match may no longer apply to the new generation/variant.
-      await this.prisma.vehicleAsset.updateMany({
-        where: { vehicleId: id, assetType: { in: ['MODEL_3D_SOURCE', 'MODEL_3D_WEB'] }, label: 'active', identityVerificationStatus: 'VERIFIED_EXACT' },
-        data: { identityVerificationStatus: 'UNVERIFIED' },
-      });
-      job = (await this.jobs.resumeVehicle(id, 'SEARCH_MODEL', userId)).job;
+    const report = {
+      specificationsAdded: 0,
+      featuresAdded: 0,
+      photosAdded: 0,
+      warnings: [] as string[],
+      message: '',
+    };
+
+    // 1) Specifications and equipment from the manufacturer/variant page.
+    try {
+      const details = await lookupVehicleDetails(
+        vehicle.brand.name,
+        vehicle.model.name,
+        vehicle.year,
+        vehicle.variant ?? '',
+      );
+      const currentSpecs = this.readSpecifications(vehicle.specifications);
+      const merged: Record<string, string> = { ...currentSpecs };
+      for (const [key, value] of Object.entries(details.specifications ?? {})) {
+        const text = String(value ?? '').trim();
+        if (!text) continue;
+        if (!String(merged[key] ?? '').trim()) {
+          merged[key] = text;
+          report.specificationsAdded += 1;
+        }
+      }
+
+      const existingFeatures = new Set(vehicle.features.map((feature) => feature.name.trim().toLowerCase()));
+      const newFeatures: string[] = [];
+      for (const name of details.features ?? []) {
+        const text = name.trim();
+        if (!text || existingFeatures.has(text.toLowerCase())) continue;
+        existingFeatures.add(text.toLowerCase());
+        newFeatures.push(text);
+      }
+
+      await this.prisma.$transaction([
+        this.prisma.vehicle.update({
+          where: { id },
+          data: {
+            ...(report.specificationsAdded ? { specifications: merged as Prisma.InputJsonValue } : {}),
+          },
+        }),
+        ...(newFeatures.length
+          ? [this.prisma.vehicleFeature.createMany({
+              data: newFeatures.map((name) => ({ vehicleId: id, name, category: null })),
+            })]
+          : []),
+      ]);
+      report.featuresAdded = newFeatures.length;
+      if (!report.specificationsAdded && !report.featuresAdded && details.message) {
+        report.warnings.push(details.message);
+      }
+    } catch {
+      report.warnings.push('Manufacturer specifications could not be fetched. Add them with Edit details.');
     }
-    return { vehicle: await this.getVehicle(id), reprocessing: identityChanged, job };
+
+    // 2) Colour photos. Only replaces the neutral placeholder colours added by
+    // the price-sheet import, and never touches a car that already has photos.
+    const hasPhoto = (colour: (typeof vehicle.colours)[number]) =>
+      Boolean((colour.renderingParameters as { imageUrl?: string } | null)?.imageUrl);
+    if (!vehicle.colours.some(hasPhoto)) {
+      try {
+        const lookup = await discoverManufacturerPhotos(vehicle.brand.name, vehicle.model.name, vehicle.year);
+        const photos: ColourInputDto[] = (lookup.colours ?? [])
+          .filter((colour: ColourInputDto) => colour.name?.trim() && /^https:\/\//i.test(colour.imageUrl ?? ''))
+          .slice(0, 24);
+        if (photos.length) {
+          const sheetColour = (vehicle.exteriorColor || '').trim().toLowerCase();
+          const ordered = [...photos].sort((a, b) => {
+            const aMatch = a.name.toLowerCase() === sheetColour ? 0 : 1;
+            const bMatch = b.name.toLowerCase() === sheetColour ? 0 : 1;
+            return aMatch - bMatch;
+          });
+          await this.prisma.$transaction([
+            this.prisma.vehicleColour.deleteMany({ where: { vehicleId: id } }),
+            ...ordered.map((colour, index) =>
+              this.prisma.vehicleColour.create({
+                data: { vehicleId: id, ...this.colourData(colour as ColourInputDto, index) },
+              }),
+            ),
+            this.prisma.vehicle.update({ where: { id }, data: { exteriorColor: ordered[0].name } }),
+          ]);
+          report.photosAdded = ordered.length;
+        } else if (lookup.message) {
+          report.warnings.push(lookup.message);
+        }
+      } catch {
+        report.warnings.push('Colour photos could not be fetched. Retry, or publish with the colour details already saved.');
+      }
+    }
+
+    report.message = report.specificationsAdded || report.featuresAdded || report.photosAdded
+      ? [
+          report.specificationsAdded ? `${report.specificationsAdded} specification${report.specificationsAdded === 1 ? '' : 's'}` : '',
+          report.featuresAdded ? `${report.featuresAdded} feature${report.featuresAdded === 1 ? '' : 's'}` : '',
+          report.photosAdded ? `${report.photosAdded} colour photo${report.photosAdded === 1 ? '' : 's'}` : '',
+        ].filter(Boolean).join(', ') + ' filled from manufacturer data.'
+      : 'No new details were found. Check the make, model and year, then retry.';
+
+    await this.audit(userId, 'configurator.vehicle.enrich', id, { ...report, message: undefined });
+    return { vehicle: await this.getVehicle(id), report };
+  }
+
+  private readSpecifications(value: Prisma.JsonValue | null): Record<string, string> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const result: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (entry == null) continue;
+      const text = String(entry).trim();
+      if (text) result[key] = text;
+    }
+    return result;
   }
 
   /** Replace the colour catalogue. Rendering params update instantly; colour previews are regenerated. */
@@ -453,36 +655,47 @@ export class ConfiguratorAdminService {
   }
 
   /**
-   * Publish. With an approved package the interactive 3D configurator goes
-   * live; without one, only labelled AI marketing images are shown
-   * (explicitly requested via marketingOnly).
+   * Publish. Cars go live on their manufacturer colours/photos; no 3D model,
+   * QA report or model-candidate decision is required (or waited on). The only
+   * guard is that the car has at least one colour so the listing is not blank.
+   * `marketingOnly` is kept for API compatibility and recorded in the audit.
    */
   async publish(id: string, marketingOnly: boolean, userId?: string) {
     const v = await this.requireVehicle(id);
-    let approvedWeb = await this.findApprovedWeb(id);
-    if (!approvedWeb && !marketingOnly) {
-      await this.attachSharedBaseModel(id, v.bodyStyle);
-      approvedWeb = await this.findApprovedWeb(id);
-    }
-    if (!approvedWeb && !marketingOnly) {
-      throw new BadRequestException('No approved 3D package and no shared base model for this body style.');
-    }
-    if (!approvedWeb) {
-      const ai = await this.prisma.vehicleAsset.count({ where: { vehicleId: id, assetType: 'AI_PREVIEW' } });
-      if (!ai) throw new BadRequestException('Nothing to publish: no approved 3D package and no AI marketing images');
-    }
+    const colourCount = await this.prisma.vehicleColour.count({ where: { vehicleId: id } });
+    if (!colourCount) throw new BadRequestException('Add at least one colour before publishing.');
+    const photoPreview = await this.hasPhotoPreviews(id);
     await this.prisma.vehicle.update({
       where: { id },
       data: {
         publicationStatus: 'PUBLISHED',
         configuratorPublishedAt: new Date(),
-        assetStatus: approvedWeb ? 'PUBLISHED' : v.assetStatus,
+        assetStatus: 'PUBLISHED',
         status: v.status === 'DRAFT' ? 'AVAILABLE' : v.status,
         publishedAt: v.publishedAt ?? new Date(),
       },
     });
-    await this.audit(userId, 'configurator.publish', id, { mode: approvedWeb ? 'interactive-3d' : 'marketing-only' });
+    await this.audit(userId, 'configurator.publish', id, {
+      mode: photoPreview ? 'photo-preview' : 'colours-only',
+      photoPreview,
+      marketingOnly,
+    });
     return this.getVehicle(id);
+  }
+
+  /** True when every colour has a manufacturer photo (Add Vehicle photo mode). */
+  private async hasPhotoPreviews(vehicleId: string) {
+    const colours = await this.prisma.vehicleColour.findMany({
+      where: { vehicleId },
+      select: { renderingParameters: true },
+    });
+    return (
+      colours.length > 0 &&
+      colours.every((c) => {
+        const imageUrl = (c.renderingParameters as Record<string, unknown> | null)?.imageUrl;
+        return typeof imageUrl === 'string' && /^https?:\/\//i.test(imageUrl);
+      })
+    );
   }
 
   async unpublish(id: string, userId?: string) {
@@ -507,71 +720,6 @@ export class ConfiguratorAdminService {
       take: 20,
     });
     return candidates.find((a) => !!(a.metadata as any)?.approval) ?? null;
-  }
-
-  /** Attach a generic, CC0 placeholder model so a newly-added vehicle is never blank in the 3D viewer.
-   *  Does nothing if an approved web model already exists. */
-  private async attachSharedBaseModel(vehicleId: string, bodyStyleRaw?: string | null) {
-    const approved = await this.findApprovedWeb(vehicleId);
-    if (approved) return null;
-
-    const normalized = (bodyStyleRaw || 'Sedan').toUpperCase();
-    const catalog = SHARED_MODEL_CATALOG[normalized] ?? SHARED_MODEL_CATALOG['SEDAN'];
-    const filePath = path.join(this.storage.rootDir, 'models', catalog.filename);
-    let fileSizeBytes: number | null = null;
-    try {
-      const stat = await fs.stat(filePath);
-      fileSizeBytes = Number(stat.size);
-    } catch {
-      // File missing; still create the DB record pointing at the expected URL.
-    }
-
-    const now = new Date().toISOString();
-    const asset = await this.prisma.vehicleAsset.create({
-      data: {
-        vehicleId,
-        assetType: 'MODEL_3D_WEB',
-        label: 'active',
-        assetUrl: `${API_ORIGIN}/uploads/models/${catalog.filename}`,
-        sourceProvider: 'poly-pizza',
-        sourceUrl: catalog.sourceUrl,
-        identityVerificationStatus: 'APPROVED_APPROXIMATE',
-        assetProcessingStatus: 'READY',
-        fileSizeBytes,
-        materialMappings: {
-          status: 'ok',
-          bodyPaintMaterials: catalog.bodyPaintMaterials,
-          entries: catalog.entries,
-        } as unknown as Prisma.InputJsonValue,
-        validationReport: {
-          orientation: { lengthAxis: 'Z', upAxis: 'Y' },
-          scale: { unitGuess: 'm', scaleToMeters: 1 },
-          dimensions: catalog.dimensions,
-        } as unknown as Prisma.InputJsonValue,
-        licenceDetails: {
-          label: 'CC0 1.0 Universal (Public Domain)',
-          url: 'https://creativecommons.org/publicdomain/zero/1.0/',
-          requiresAttribution: false,
-          source: catalog.licence.source,
-          sourceUrl: catalog.licence.sourceUrl,
-          note: 'Shared generic base model — approximate shape only, not the exact vehicle. Replace with a licensed exact model before selling.',
-        } as unknown as Prisma.InputJsonValue,
-        metadata: {
-          format: 'glb',
-          version: '2.0',
-          source: catalog.label,
-          placeholder: true,
-          modelSource: 'shared-catalog',
-          approval: { approvedBy: 'system-shared-catalog', approvedAt: now, note: 'Auto-approved generic base model.' },
-        } as unknown as Prisma.InputJsonValue,
-      },
-    });
-
-    await this.prisma.vehicle.update({
-      where: { id: vehicleId },
-      data: { assetStatus: 'APPROVED' },
-    });
-    return asset;
   }
 
   async deleteAsset(assetId: string, userId?: string) {

@@ -55,6 +55,14 @@ async function bootstrap() {
       // Allow Firebase Hosting domains
       if (origin.endsWith('.web.app')) return callback(null, true);
       if (origin.endsWith('.firebaseapp.com')) return callback(null, true);
+      // Allow the custom domains (new primary and legacy)
+      if (
+        origin === 'https://primedrive4u.com' ||
+        origin.endsWith('.primedrive4u.com') ||
+        origin === 'https://chakra-associates.com' ||
+        origin.endsWith('.chakra-associates.com')
+      )
+        return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       // In development, allow all origins
       if (process.env.NODE_ENV !== 'production') return callback(null, true);

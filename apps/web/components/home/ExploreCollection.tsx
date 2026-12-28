@@ -1,4 +1,78 @@
 'use client';
 import Link from 'next/link';
 import { usePublishedVehicles } from '@/lib/use-published-vehicles';
-export function ExploreCollection(){const{vehicles}=usePublishedVehicles();const makes=[...new Set(vehicles.map(v=>v.make))].sort();const styles=[...new Set(vehicles.map(v=>v.bodyStyle))].sort();return <section className="container-main py-16"><div className="flex flex-wrap items-end justify-between gap-4 mb-7"><div><p className="eyebrow">Find your kind of car</p><h2 className="text-3xl font-bold mt-3">Made for the way you move.</h2></div><Link href="/vehicles" className="text-primary-accent text-sm font-semibold">Explore the collection ↗</Link></div><div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">{styles.slice(0,5).map((style,i)=><Link href={`/vehicles?bodyStyle=${encodeURIComponent(style)}`} key={style} className="surface p-6 hover:border-primary-accent group"><span className="text-blue-300 text-xs font-semibold">0{i+1}</span><svg viewBox="0 0 100 50" className="w-20 h-12 my-4 text-primary-text group-hover:text-primary-accent" fill="none" stroke="currentColor" strokeWidth="2"><path d={style.toLowerCase().includes('suv')?'M10 35V20h12l10-12h37l12 12h10v15z':'M8 35V25l17-6 12-12h27l15 15 13 4v9z'}/><circle cx="28" cy="35" r="7"/><circle cx="75" cy="35" r="7"/></svg><h3 className="font-semibold">{style}</h3><p className="text-xs text-primary-muted mt-1">{vehicles.filter(v=>v.bodyStyle===style).length} available ↗</p></Link>)}</div>{makes.length>0&&<div className="mt-12 pt-8 border-t border-primary-border"><p className="text-xs text-primary-muted uppercase tracking-wider mb-5">Explore the brands in our collection</p><div className="flex gap-3 flex-wrap">{makes.map(make=><Link key={make} href={`/vehicles?make=${encodeURIComponent(make)}`} className="bg-white border border-primary-border rounded-xl px-5 py-3 text-sm font-semibold hover:text-primary-accent hover:border-primary-accent">{make}</Link>)}</div></div>}</section>;}
+import { Vehicle } from '@/lib/types';
+
+const categories: Array<{
+  label: string;
+  href: string;
+  match: (vehicle: Vehicle) => boolean;
+  electric?: boolean;
+}> = [
+  { label: 'SUV', href: '/vehicles?bodyStyle=SUV', match: (v) => v.bodyStyle.toLowerCase() === 'suv' },
+  { label: 'Sedan', href: '/vehicles?bodyStyle=Sedan', match: (v) => v.bodyStyle.toLowerCase() === 'sedan' },
+  { label: 'Hatchback', href: '/vehicles?bodyStyle=Hatchback', match: (v) => v.bodyStyle.toLowerCase() === 'hatchback' },
+  { label: 'Coupe', href: '/vehicles?bodyStyle=Coupe', match: (v) => v.bodyStyle.toLowerCase() === 'coupe' },
+  { label: 'MPV', href: '/vehicles?bodyStyle=MPV', match: (v) => v.bodyStyle.toLowerCase() === 'mpv' },
+  {
+    label: 'Electric',
+    href: '/vehicles?fuelType=Electric',
+    match: (v) => /electric|hybrid/i.test(v.fuelType),
+    electric: true,
+  },
+];
+
+export function ExploreCollection() {
+  const { vehicles } = usePublishedVehicles();
+
+  return (
+    <section className="container-main pb-6 pt-12 md:pt-16">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold tracking-tight text-primary-text md:text-[2rem]">
+          Explore by Body Type
+        </h2>
+        <Link
+          href="/vehicles"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-primary-accent transition-colors hover:text-forest"
+        >
+          View All Types <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
+        {categories.map((category) => {
+          const matches = vehicles.filter(category.match);
+          const image = matches.find((vehicle) => vehicle.images[0]?.url)?.images[0]?.url;
+          const count = matches.length;
+          return (
+            <Link
+              key={category.label}
+              href={category.href}
+              className="group flex flex-col items-center justify-center rounded-2xl border border-primary-border bg-white px-4 py-5 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-moss/60 hover:shadow-lg"
+            >
+              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand sm:h-24">
+                <img
+                  src={image || '/images/placeholder-car.svg'}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </span>
+              <span className="mt-3 flex items-center gap-1 text-base font-bold text-primary-text">
+                {category.label}
+                {category.electric && (
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 text-primary-accent" fill="currentColor" aria-hidden="true">
+                    <path d="m13 2-9 12h7l-1 8 9-12h-7l1-8z" />
+                  </svg>
+                )}
+              </span>
+              <span className="mt-0.5 text-sm text-primary-muted">
+                {count > 0 ? `${count}+ Cars` : 'Coming soon'}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

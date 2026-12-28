@@ -1,10 +1,12 @@
 export interface Vehicle {
+  locations?: Array<{ id: string; name: string; city: string }>;
   detailsHref?: string;
   id: string;
   slug: string;
   make: string;
   model: string;
   variant?: string;
+  variantCount?: number;
   year: number;
   condition: 'new' | 'used' | 'certified';
   price: number;
@@ -17,6 +19,7 @@ export interface Vehicle {
   exteriorColor: string;
   interiorColor?: string;
   availableColors?: ColorOption[];
+  specifications?: Record<string, unknown> | null;
   description?: string;
   status: 'available' | 'reserved' | 'sold' | 'draft';
   featured: boolean;

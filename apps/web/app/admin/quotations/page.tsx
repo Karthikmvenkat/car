@@ -1,8 +1,13 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { api, API_URL } from '@/lib/api-client';
+import { api, API_URL, getApiBase } from '@/lib/api-client';
 import { canManageSales } from '@/lib/admin-auth';
+import {
+  QuotationCommonSettings,
+  QuotationCommonSettingsEditor,
+  commonQuotationDraft,
+} from '@/components/admin/QuotationCommonSettings';
 type Item = {
   label: string;
   note: string;
@@ -17,6 +22,9 @@ type Draft = {
   issuerContact: string;
   validUntil: string;
   deliveryEstimate: string;
+  vehicleImageDataUrl: string;
+  bankingDetails: string;
+  companyRegistration: string;
   terms: string;
   items: Item[];
 };
@@ -40,8 +48,37 @@ type Row = {
   status: string;
   version: number;
   createdAt: string;
+  registrationState?: string | null;
   vehicleSnapshot: { title: string; variant: string; colour: string };
+  vehicleImageUrl?: string | null;
   revisions: Revision[];
+};
+type PriceMatch = {
+  id: string;
+  make: string;
+  model: string;
+  variant: string;
+  year: number;
+  fuelType: string;
+  transmission: string;
+  colour: string;
+  registration: string;
+  stock: string;
+  exShowroomRupees: number;
+  lineItems: {
+    label: string;
+    note: string;
+    kind: 'CHARGE' | 'DISCOUNT';
+    amountPaise: number;
+  }[];
+};
+type VehicleOption = {
+  id: string;
+  slug: string;
+  title: string;
+  variant: string;
+  live: boolean;
+  colours: { id: string; name: string }[];
 };
 const money = (value: number) =>
   'INR ' +
@@ -58,7 +95,7 @@ function paise(value: string) {
     throw new Error('The quotation amount exceeds the supported limit.');
   return result;
 }
-const empty = (): Draft => ({
+const empty = (settings?: QuotationCommonSettings): Draft => ({
   customerName: '',
   customerLocation: '',
   issuerName: '',
@@ -66,11 +103,15 @@ const empty = (): Draft => ({
   issuerContact: '',
   validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   deliveryEstimate: '',
+  vehicleImageDataUrl: '',
+  bankingDetails: '',
+  companyRegistration: '',
   terms:
     'Prices are subject to the stated validity. Availability and delivery will be confirmed by our team. This quotation does not reserve a vehicle.',
   items: [
     { label: 'Ex-showroom price', note: '', kind: 'CHARGE', amount: '0' },
   ],
+  ...(settings ? commonQuotationDraft(settings) : {}),
 });
 const inputClass =
   'w-full border border-primary-border rounded-lg p-3 mt-1 text-sm bg-white';
@@ -89,7 +130,101 @@ export default function QuotationsPage() {
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
+  const [priceQuery, setPriceQuery] = useState('');
+  const [priceState, setPriceState] = useState('');
+  const [priceMatches, setPriceMatches] = useState<PriceMatch[]>([]);
+  const [priceBusy, setPriceBusy] = useState(false);
+  const [priceNote, setPriceNote] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const manualDialog = useRef<HTMLDialogElement>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualQuery, setManualQuery] = useState('');
+  const [manualOptions, setManualOptions] = useState<VehicleOption[]>([]);
+  const [manualSearching, setManualSearching] = useState(false);
+  const [manualVehicle, setManualVehicle] = useState<VehicleOption | null>(
+    null,
+  );
+  const [manualColour, setManualColour] = useState('');
+  const [manualPhone, setManualPhone] = useState('');
+  const [manualEmail, setManualEmail] = useState('');
+  const [manualState, setManualState] = useState('');
+  const [manualConsent, setManualConsent] = useState(false);
+  const [manualBusy, setManualBusy] = useState(false);
+  const [manualError, setManualError] = useState('');
+  const searchVehicles = useCallback(
+    async (query: string) => {
+      if (!token) return;
+      setManualSearching(true);
+      try {
+        setManualOptions(
+          await api.get<VehicleOption[]>(
+            '/quotations/vehicle-options?q=' + encodeURIComponent(query),
+            token,
+          ),
+        );
+      } catch {
+        setManualOptions([]);
+      } finally {
+        setManualSearching(false);
+      }
+    },
+    [token],
+  );
+  useEffect(() => {
+    if (!manualOpen) return;
+    const handle = setTimeout(() => void searchVehicles(manualQuery), 300);
+    return () => clearTimeout(handle);
+  }, [manualOpen, manualQuery, searchVehicles]);
+  function openManual() {
+    setManualQuery('');
+    setManualOptions([]);
+    setManualVehicle(null);
+    setManualColour('');
+    setManualPhone('');
+    setManualEmail('');
+    setManualState('');
+    setManualConsent(false);
+    setManualError('');
+    setManualOpen(true);
+    manualDialog.current?.showModal();
+    void searchVehicles('');
+  }
+  function closeManual() {
+    if (manualBusy) return;
+    manualDialog.current?.close();
+    setManualOpen(false);
+  }
+  async function submitManual(event: FormEvent) {
+    event.preventDefault();
+    if (!token || !manualVehicle) return;
+    setManualBusy(true);
+    setManualError('');
+    try {
+      const row = await api.post<Row>(
+        '/quotations/manual',
+        {
+          vehicleSlug: manualVehicle.slug,
+          colourId: manualColour || undefined,
+          phone: manualPhone,
+          email: manualEmail,
+          registrationState: manualState || undefined,
+          consent: true,
+        },
+        token,
+      );
+      manualDialog.current?.close();
+      setManualOpen(false);
+      setNotice('Manual request created. Fill the price details next.');
+      await load();
+      await prepare(row);
+    } catch (cause) {
+      setManualError(
+        cause instanceof Error ? cause.message : 'Could not create the request.',
+      );
+    } finally {
+      setManualBusy(false);
+    }
+  }
   const load = useCallback(async () => {
     if (!token || !allowed) return;
     setLoading(true);
@@ -116,7 +251,10 @@ export default function QuotationsPage() {
     if (!token) return;
     setError('');
     try {
-      const detail = await api.get<Row>('/quotations/' + row.id, token);
+      const [detail, common] = await Promise.all([
+        api.get<Row>('/quotations/' + row.id, token),
+        api.get<QuotationCommonSettings>('/quotations/settings', token),
+      ]);
       setSelected(detail);
       const latest = detail.revisions[0]?.snapshot;
       setDraft(
@@ -129,6 +267,10 @@ export default function QuotationsPage() {
               issuerContact: latest.issuerContact,
               validUntil: latest.validUntil,
               deliveryEstimate: latest.deliveryEstimate ?? '',
+              vehicleImageDataUrl: latest.vehicleImageDataUrl ?? '',
+              bankingDetails: latest.bankingDetails ?? common.bankingDetails,
+              companyRegistration:
+                latest.companyRegistration ?? common.companyRegistration,
               terms: latest.terms,
               items: latest.items.map((item) => ({
                 label: item.label,
@@ -137,10 +279,15 @@ export default function QuotationsPage() {
                 amount: (item.amountPaise / 100).toFixed(2),
               })),
             }
-          : empty(),
+          : empty(common),
       );
       setReview(false);
       setFormError('');
+      setPriceQuery('');
+      // The customer's registration state picks the matching price-sheet column.
+      setPriceState(detail.registrationState ?? '');
+      setPriceMatches([]);
+      setPriceNote('');
       dialog.current?.showModal();
     } catch (cause) {
       setError(
@@ -223,13 +370,14 @@ export default function QuotationsPage() {
       );
     }
   }
-  async function download(row: Row) {
+  async function download(row: Row, format: 'pdf' | 'xlsx' = 'pdf') {
     if (!token || !row.revisions[0]) return;
     setError('');
     try {
       const revision = row.revisions[0];
+      const base = await getApiBase();
       const response = await fetch(
-        `${API_URL}/quotations/${row.id}/revisions/${revision.id}/pdf`,
+        `${base}/quotations/${row.id}/revisions/${revision.id}/${format}`,
         { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
       );
       if (!response.ok)
@@ -239,7 +387,7 @@ export default function QuotationsPage() {
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `quotation-${row.id}-r${revision.number}.pdf`;
+      anchor.download = `quotation-${row.id}-r${revision.number}.${format}`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -247,6 +395,53 @@ export default function QuotationsPage() {
     } catch (cause) {
       setError((cause as Error).message);
     }
+  }
+  async function searchPrices() {
+    if (!token || priceBusy) return;
+    if (priceQuery.trim().length < 2) {
+      setFormError('Type at least two characters to search the price list.');
+      return;
+    }
+    setPriceBusy(true);
+    setFormError('');
+    setPriceMatches([]);
+    try {
+      const response = await api.get<{ items: PriceMatch[] }>(
+        `/admin/configurator/price-list/match?q=${encodeURIComponent(priceQuery.trim())}${priceState ? '&state=' + priceState : ''}`,
+        token,
+      );
+      setPriceMatches(response.items);
+      setPriceNote(
+        response.items.length
+          ? ''
+          : 'No matching car in the price list. Upload the dealer sheet under Inventory → Price List.',
+      );
+    } catch (cause) {
+      setFormError(
+        cause instanceof Error ? cause.message : 'Could not search the price list.',
+      );
+    } finally {
+      setPriceBusy(false);
+    }
+  }
+  function applyPrice(match: PriceMatch) {
+    if (match.lineItems.length > 20) {
+      setFormError('The price list row has too many charges to fit in a quotation.');
+      return;
+    }
+    setDraft((current) => ({
+      ...current,
+      items: match.lineItems.map((item) => ({
+        label: item.label,
+        note: item.note,
+        kind: item.kind,
+        amount: (item.amountPaise / 100).toFixed(2),
+      })),
+    }));
+    setFormError('');
+    setPriceNote(
+      `Applied ${match.make} ${match.model} ${match.variant} (${match.year}, ${match.colour || 'colour not listed'}) — ${money(match.lineItems.reduce((sum, item) => sum + (item.kind === 'CHARGE' ? item.amountPaise : -item.amountPaise), 0))} before discounts. Review the items before continuing.`,
+    );
   }
   const field = (
     key: keyof Omit<Draft, 'items'>,
@@ -259,6 +454,7 @@ export default function QuotationsPage() {
       {label}
       {multiline ? (
         <textarea
+          aria-label={label}
           required={required}
           maxLength={maxLength}
           rows={3}
@@ -268,6 +464,7 @@ export default function QuotationsPage() {
         />
       ) : (
         <input
+          aria-label={label}
           required={required}
           maxLength={maxLength}
           type={key === 'validUntil' ? 'date' : 'text'}
@@ -302,13 +499,19 @@ export default function QuotationsPage() {
           </p>
         </div>
         {allowed && (
-          <button
-            className="btn-secondary"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            Refresh
-          </button>
+          <div className="flex flex-wrap gap-3">
+            {token && <QuotationCommonSettingsEditor token={token} />}
+            <button className="btn-primary" onClick={openManual}>
+              New quotation
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              Refresh
+            </button>
+          </div>
         )}
       </div>
       {!allowed ? (
@@ -380,6 +583,9 @@ export default function QuotationsPage() {
                         {[
                           row.vehicleSnapshot.variant,
                           row.vehicleSnapshot.colour,
+                          row.registrationState
+                            ? `Registration ${row.registrationState}`
+                            : '',
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -430,12 +636,20 @@ export default function QuotationsPage() {
                         Prepare quotation
                       </button>
                       {row.revisions[0] && (
-                        <button
-                          className="btn-primary text-xs"
-                          onClick={() => void download(row)}
-                        >
-                          Download PDF
-                        </button>
+                        <div className="flex flex-col gap-2">
+                          <button
+                            className="btn-primary text-xs"
+                            onClick={() => void download(row)}
+                          >
+                            Download PDF
+                          </button>
+                          <button
+                            className="btn-secondary text-xs"
+                            onClick={() => void download(row, 'xlsx')}
+                          >
+                            Download Excel
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -497,10 +711,32 @@ export default function QuotationsPage() {
             <p className="text-sm text-primary-muted my-4">
               {selected.vehicleSnapshot.title} · {selected.phone} ·{' '}
               {selected.email}
+              {selected.registrationState
+                ? ` · Registration ${selected.registrationState}`
+                : ''}
             </p>
             {review ? (
               <div className="space-y-4">
                 <h3 className="font-semibold">Review price quotation</h3>
+                {(draft.vehicleImageDataUrl ||
+                  selected.vehicleImageUrl) && (
+                  <img
+                    src={
+                      draft.vehicleImageDataUrl ||
+                      selected.vehicleImageUrl ||
+                      ''
+                    }
+                    alt="Quotation car photo"
+                    className="max-h-40 object-contain"
+                  />
+                )}
+                <p className="text-xs text-primary-muted">
+                  {draft.vehicleImageDataUrl
+                    ? 'Using the uploaded car photo.'
+                    : selected.vehicleImageUrl
+                      ? `Using the ${selected.vehicleSnapshot.colour || 'selected'} colour photo from the car listing.`
+                      : 'No car photo on this listing — go back and upload one so the quotation shows the car.'}
+                </p>
                 <p className="whitespace-pre-wrap">
                   {draft.customerName} · {draft.customerLocation}
                 </p>
@@ -537,6 +773,19 @@ export default function QuotationsPage() {
                   Total: {money(calculation().totalPaise)}
                 </p>
                 <p className="whitespace-pre-wrap text-sm">{draft.terms}</p>
+                {draft.bankingDetails && (
+                  <div>
+                    <h4 className="font-semibold">Banking Credentials</h4>
+                    <p className="whitespace-pre-wrap text-sm">
+                      {draft.bankingDetails}
+                    </p>
+                  </div>
+                )}
+                {draft.companyRegistration && (
+                  <p className="whitespace-pre-wrap text-sm">
+                    {draft.companyRegistration}
+                  </p>
+                )}
                 <div className="flex gap-3">
                   <button
                     disabled={busy}
@@ -556,12 +805,52 @@ export default function QuotationsPage() {
               </div>
             ) : (
               <form onSubmit={reviewForm} className="space-y-5">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={async () => {
+                    if (!token) return;
+                    try {
+                      const common = await api.get<QuotationCommonSettings>(
+                        '/quotations/settings',
+                        token,
+                      );
+                      setDraft((current) => ({
+                        ...current,
+                        ...commonQuotationDraft(common),
+                      }));
+                      setFormError('');
+                    } catch (cause) {
+                      setFormError(
+                        cause instanceof Error
+                          ? cause.message
+                          : 'Could not load common details.',
+                      );
+                    }
+                  }}
+                >
+                  Apply saved common details
+                </button>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {field('customerName', 'Customer name', 120)}
                   {field('customerLocation', 'Customer location', 300)}
                   {field('issuerName', 'Seller name', 150)}
                   {field('issuerContact', 'Seller contact', 150)}
                   {field('issuerAddress', 'Seller address', 500, true)}
+                  {field(
+                    'companyRegistration',
+                    'Company registration details',
+                    300,
+                    true,
+                    false,
+                  )}
+                  {field(
+                    'bankingDetails',
+                    'Banking credentials',
+                    1000,
+                    true,
+                    false,
+                  )}
                   {field('validUntil', 'Valid through', 10)}
                   {field(
                     'deliveryEstimate',
@@ -569,6 +858,149 @@ export default function QuotationsPage() {
                     120,
                     false,
                     false,
+                  )}
+                </div>
+                <label className="block text-sm font-semibold">
+                  Car photo for quotation (PNG or JPEG, up to 512 KB)
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className={inputClass}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (
+                        !['image/png', 'image/jpeg'].includes(file.type) ||
+                        file.size > 512 * 1024
+                      ) {
+                        setFormError(
+                          'Upload a PNG or JPEG car photo up to 512 KB.',
+                        );
+                        event.target.value = '';
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        setDraft((current) => ({
+                          ...current,
+                          vehicleImageDataUrl: String(reader.result),
+                        }));
+                        setFormError('');
+                      };
+                      reader.onerror = () =>
+                        setFormError(
+                          'Could not read the car photo. Please try again.',
+                        );
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+                {draft.vehicleImageDataUrl && (
+                  <div>
+                    <img
+                      src={draft.vehicleImageDataUrl}
+                      alt="Quotation car photo"
+                      className="max-h-32 object-contain"
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary mt-2"
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          vehicleImageDataUrl: '',
+                        }))
+                      }
+                    >
+                      Remove car photo
+                    </button>
+                  </div>
+                )}
+                {!draft.vehicleImageDataUrl && (
+                  <p className="text-xs text-primary-muted">
+                    {selected.vehicleImageUrl
+                      ? `No upload chosen — the ${selected.vehicleSnapshot.colour || 'selected'} colour photo from the car listing will be used.`
+                      : 'No upload chosen and this car has no listing photo, so the quotation will have no car image.'}
+                  </p>
+                )}
+                <div className="rounded-xl border border-primary-border p-4 space-y-3">
+                  <h3 className="font-semibold">Fill from price list</h3>
+                  <p className="text-xs text-primary-muted">
+                    Search the dealer price sheet to fill ex-showroom, TCS,
+                    insurance, registration and other charges automatically.
+                  </p>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <label className="text-xs sm:col-span-2">
+                      Search car
+                      <input
+                        className={inputClass}
+                        placeholder="Make, model or variant — e.g. KYLAQ SIGNATURE"
+                        value={priceQuery}
+                        onChange={(e) => setPriceQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void searchPrices();
+                          }
+                        }}
+                      />
+                    </label>
+                    <label className="text-xs">
+                      Registration state
+                      <select
+                        className={inputClass}
+                        value={priceState}
+                        onChange={(e) => setPriceState(e.target.value)}
+                      >
+                        <option value="">Use sheet default</option>
+                        {['PY', 'BH', 'TN'].map((value) => (
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={priceBusy || priceQuery.trim().length < 2}
+                    onClick={() => void searchPrices()}
+                  >
+                    {priceBusy ? 'Searching…' : 'Search price list'}
+                  </button>
+                  {priceMatches.length > 0 && (
+                    <ul className="divide-y">
+                      {priceMatches.map((match) => (
+                        <li
+                          key={match.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <strong>
+                              {match.make} {match.model} {match.variant}
+                            </strong>
+                            <p className="text-xs text-primary-muted">
+                              {match.year} · {match.fuelType} ·{' '}
+                              {match.transmission} ·{' '}
+                              {match.colour || 'no colour'} ·{' '}
+                              {money(match.exShowroomRupees * 100)} ex-showroom
+                              {match.stock ? ' · ' + match.stock : ''}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary text-xs"
+                            onClick={() => applyPrice(match)}
+                          >
+                            Use this price
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {priceNote && (
+                    <p className="text-xs text-primary-muted">{priceNote}</p>
                   )}
                 </div>
                 <h3 className="font-semibold">Price breakdown</h3>
@@ -675,6 +1107,165 @@ export default function QuotationsPage() {
             )}
           </>
         )}
+      </dialog>
+      <dialog
+        ref={manualDialog}
+        aria-labelledby="manual-quotation-title"
+        onCancel={(event) => {
+          if (manualBusy) event.preventDefault();
+        }}
+        onClose={() => setManualOpen(false)}
+        className="rounded-2xl p-6 w-[min(95vw,720px)] max-h-[90vh] overflow-y-auto m-auto backdrop:bg-primary-text/60 text-primary-text"
+      >
+        <div className="flex justify-between items-center gap-4">
+          <h2 id="manual-quotation-title" className="text-xl font-bold">
+            New quotation
+          </h2>
+          <button
+            disabled={manualBusy}
+            className="btn-secondary"
+            onClick={closeManual}
+            aria-label="Close new quotation"
+          >
+            ✕
+          </button>
+        </div>
+        <p className="text-sm text-primary-muted my-4">
+          For walk-in or phone customers who did not use the website form. The
+          request is recorded against your staff account, then priced in the
+          same review drawer.
+        </p>
+        <form onSubmit={(event) => void submitManual(event)} className="space-y-4">
+          <label className="block text-sm">
+            Search the inventory car
+            <input
+              className={inputClass}
+              value={manualQuery}
+              maxLength={80}
+              placeholder="Make, model, variant or slug"
+              onChange={(event) => {
+                setManualQuery(event.target.value);
+                setManualVehicle(null);
+                setManualColour('');
+              }}
+            />
+          </label>
+          {manualSearching && (
+            <p className="text-xs text-primary-muted">Searching cars…</p>
+          )}
+          {!manualSearching && !manualOptions.length && (
+            <p className="text-xs text-primary-muted">
+              No inventory car matches this search.
+            </p>
+          )}
+          <div className="space-y-2 max-h-56 overflow-y-auto">
+            {manualOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  setManualVehicle(option);
+                  setManualColour(option.colours[0]?.id ?? '');
+                }}
+                className={`w-full text-left border rounded-lg p-3 text-sm ${
+                  manualVehicle?.id === option.id
+                    ? 'border-primary-accent bg-primary-bg'
+                    : 'border-primary-border bg-white'
+                }`}
+              >
+                <span className="font-semibold">{option.title}</span>
+                {option.variant ? ' · ' + option.variant : ''}
+                <span className="block text-xs text-primary-muted mt-1">
+                  {option.live ? 'Live on the website' : 'Not published'} ·{' '}
+                  {option.colours.length} colour
+                  {option.colours.length === 1 ? '' : 's'}
+                </span>
+              </button>
+            ))}
+          </div>
+          {manualVehicle && (
+            <>
+              <label className="block text-sm">
+                Colour
+                <select
+                  className={inputClass}
+                  value={manualColour}
+                  onChange={(event) => setManualColour(event.target.value)}
+                >
+                  <option value="">No colour selected</option>
+                  {manualVehicle.colours.map((colour) => (
+                    <option key={colour.id} value={colour.id}>
+                      {colour.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label className="block text-sm">
+                  Customer phone
+                  <input
+                    required
+                    className={inputClass}
+                    value={manualPhone}
+                    maxLength={16}
+                    inputMode="tel"
+                    placeholder="9840012345"
+                    onChange={(event) => setManualPhone(event.target.value)}
+                  />
+                </label>
+                <label className="block text-sm">
+                  Customer email
+                  <input
+                    required
+                    type="email"
+                    className={inputClass}
+                    value={manualEmail}
+                    maxLength={254}
+                    onChange={(event) => setManualEmail(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="block text-sm">
+                Registration state
+                <select
+                  className={inputClass}
+                  value={manualState}
+                  onChange={(event) => setManualState(event.target.value)}
+                >
+                  <option value="">Not decided yet</option>
+                  {['PY', 'BH', 'TN'].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  required
+                  className="mt-1"
+                  checked={manualConsent}
+                  onChange={(event) => setManualConsent(event.target.checked)}
+                />
+                The customer agreed to be contacted about this quotation and to
+                receive the priced document.
+              </label>
+            </>
+          )}
+          {manualError && (
+            <p role="alert" className="text-red-700 text-sm">
+              {manualError}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="btn-primary w-full"
+            disabled={manualBusy || !manualVehicle || !manualConsent}
+          >
+            {manualBusy ? 'Creating request…' : 'Create request and price it'}
+          </button>
+        </form>
       </dialog>
     </div>
   );

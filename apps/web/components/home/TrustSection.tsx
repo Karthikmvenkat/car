@@ -1,108 +1,85 @@
 'use client';
 
 import { useGsapContext, createScrollReveal, prefersReducedMotion } from '@/hooks/useGsap';
+import { useSiteBranding } from '@/contexts/SiteBrandingContext';
 
 const values = [
   {
     icon: (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      </svg>
-    ),
-    title: 'Transparent Pricing',
-    description:
-      'No hidden fees, no surprises. Every vehicle comes with clear, upfront pricing so you can make confident decisions.',
-  },
-  {
-    icon: (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-    title: 'Expert Guidance',
-    description:
-      'Our automotive specialists are here to help you navigate options, compare vehicles, and find the perfect match.',
-  },
-  {
-    icon: (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <rect x="1" y="3" width="15" height="13" rx="2" />
-        <path d="M16 8h4l3 3v5h-7V8z" />
-        <circle cx="5.5" cy="18.5" r="2.5" />
-        <circle cx="18.5" cy="18.5" r="2.5" />
+        <path d="m9 12 2 2 4-4" />
       </svg>
     ),
     title: 'Curated Inventory',
-    description:
-      'Every vehicle in our collection is carefully vetted for quality, history, and value. Only the best make the cut.',
+    description: 'Verified & quality checked cars',
   },
   {
     icon: (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-        <polyline points="22 4 12 14.01 9 11.01" />
+      <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v10M9.6 9.2c0-1 .9-1.7 2.4-1.7s2.4.7 2.4 1.7c0 2.6-4.8 1.4-4.8 4 0 1 .9 1.7 2.4 1.7s2.4-.7 2.4-1.7" />
+      </svg>
+    ),
+    title: 'Transparent Pricing',
+    description: 'No hidden charges',
+  },
+  {
+    icon: (
+      <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+        <path d="M18 19c0 1.1-.9 2-2 2h-2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2z" />
+      </svg>
+    ),
+    title: 'Expert Guidance',
+    description: 'From search to ownership',
+  },
+  {
+    icon: (
+      <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="m13 2-9 12h7l-1 8 9-12h-7l1-8z" />
       </svg>
     ),
     title: 'Seamless Experience',
-    description:
-      'From discovery to delivery, every touchpoint is designed to be smooth, intuitive, and stress-free.',
+    description: 'Simple, fast and hassle-free',
   },
 ];
 
 export function TrustSection() {
+  const branding = useSiteBranding();
   const sectionRef = useGsapContext((ctx) => {
     if (prefersReducedMotion()) return;
 
-    createScrollReveal('.trust-header', {
-      y: 25,
-      duration: 0.6,
-      start: 'top 85%',
-    });
-
-    createScrollReveal('.trust-card', {
-      y: 30,
-      duration: 0.7,
-      stagger: 0.1,
-      start: 'top 82%',
+    createScrollReveal('.trust-animate', {
+      y: 20,
+      duration: 0.5,
+      stagger: 0.06,
+      start: 'top 88%',
     });
   }, []);
 
   return (
-    <section ref={sectionRef} className="section-padding">
-      <div className="container-main">
-        {/* Header */}
-        <div className="trust-header text-center max-w-2xl mx-auto mb-16" >
-          <p className="text-caption text-primary-accent mb-2">Why CarPal</p>
-          <h2 className="text-display-md font-bold text-primary-text tracking-tight">
-            A Better Way to Find Your Car
-          </h2>
-          <p className="text-body-lg text-primary-muted mt-4">
-            We&apos;re reimagining the car buying experience with transparency,
-            expertise, and care at every step.
-          </p>
-        </div>
+    <section ref={sectionRef} className="container-main pb-10">
+      <div className="rounded-2xl bg-primary-surface px-6 py-8 md:px-8 md:py-9">
+        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-[1.7fr_repeat(4,1fr)] lg:gap-0">
+          <div className="trust-animate lg:pr-8">
+            <h2 className="text-2xl font-bold tracking-tight text-primary-text md:text-[2rem]">
+              Why Choose {branding.siteName}?
+            </h2>
+            <p className="mt-2 max-w-xs text-sm leading-6 text-primary-muted">
+              A seamless and trustworthy car buying experience built around your needs.
+            </p>
+          </div>
 
-        {/* Value Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
           {values.map((value) => (
             <div
               key={value.title}
-              className="trust-card flex gap-5 p-6 lg:p-8 rounded-2xl border border-primary-border hover:border-primary-accent/30 hover:shadow-md transition-all duration-300"
-
+              className="trust-animate flex flex-col items-center gap-2 text-center lg:border-l lg:border-primary-border lg:px-4"
             >
-              <div className="shrink-0 w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center text-primary-accent">
-                {value.icon}
-              </div>
+              <span className="shrink-0 text-primary-accent">{value.icon}</span>
               <div>
-                <h3 className="text-heading-sm font-semibold text-primary-text mb-2">
-                  {value.title}
-                </h3>
-                <p className="text-body-md text-primary-muted leading-relaxed">
-                  {value.description}
-                </p>
+                <h3 className="text-sm font-bold text-primary-text">{value.title}</h3>
+                <p className="mt-0.5 text-xs leading-5 text-primary-muted">{value.description}</p>
               </div>
             </div>
           ))}

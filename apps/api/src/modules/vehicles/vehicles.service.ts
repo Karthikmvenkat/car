@@ -1,5 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requireSelectedVehicleBrand } from '../brands/vehicle-brand-selection';
+import { requireActiveLocations } from '../locations/location-policy';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { SearchVehiclesDto } from './dto/search-vehicles.dto';
@@ -122,11 +124,15 @@ export class VehiclesService {
   }
 
   async create(dto: CreateVehicleDto) {
+    const brand = await this.prisma.brand.findUnique({ where: { slug: dto.brandSlug }, select: { name: true } });
+    if (!brand) throw new NotFoundException('Brand not found');
+    await requireSelectedVehicleBrand(this.prisma, brand.name);
     const model = await this.prisma.model.findFirst({
       where: { slug: dto.modelSlug, brand: { slug: dto.brandSlug } },
       select: { id: true, brandId: true },
     });
     if (!model) throw new NotFoundException('Model not found for this brand');
+    if (dto.locationId) await requireActiveLocations(this.prisma, [dto.locationId]);
     const slug = `${dto.year}-${dto.brandSlug}-${dto.modelSlug}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -153,6 +159,7 @@ export class VehiclesService {
         brand: { connect: { id: model.brandId } },
         model: { connect: { id: model.id } },
         location: dto.locationId ? { connect: { id: dto.locationId } } : undefined,
+        locations: dto.locationId ? { connect: [{ id: dto.locationId }] } : undefined,
         images: dto.images
           ? {
               create: dto.images.map((img, i) => ({
@@ -176,6 +183,10 @@ export class VehiclesService {
     }
 
     const updateData: any = { ...dto };
+    if (dto.locationId) {
+      await requireActiveLocations(this.prisma, [dto.locationId]);
+      updateData.locations = { set: [{ id: dto.locationId }] };
+    }
 
     // Handle brand/model slug connections
     if (dto.brandSlug || dto.modelSlug) {
@@ -212,8 +223,36 @@ export class VehiclesService {
       throw new NotFoundException('Vehicle not found');
     }
 
-    await this.prisma.vehicle.delete({ where: { id } });
+    const running = await this.prisma.assetGenerationJob.count({ where: { vehicleId: id, jobStatus: 'RUNNING' } });
+    if (running) throw new ConflictException('This car has processing in progress. Cancel the job and wait for it to finish before deleting.');
+    try {
+      await this.prisma.vehicle.delete({ where: { id } });
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === 'P2003') throw new ConflictException('This car has customer enquiries or test-drive bookings. Unpublish it from Review to hide it while keeping those records.');
+      if (code === 'P2025') throw new NotFoundException('Vehicle not found');
+      throw error;
+    }
     return { deleted: true };
+  }
+
+  async removeMany(ids: string[]) {
+    const result: { deleted: number; failed: { id: string; reason: string }[] } = {
+      deleted: 0,
+      failed: [],
+    };
+    for (const id of ids) {
+      try {
+        await this.remove(id);
+        result.deleted += 1;
+      } catch (error) {
+        result.failed.push({
+          id,
+          reason: error instanceof Error ? error.message : 'Could not delete this car.',
+        });
+      }
+    }
+    return result;
   }
 
   async getFeatured() {
