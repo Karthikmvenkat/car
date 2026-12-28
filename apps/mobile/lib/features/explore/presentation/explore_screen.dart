@@ -190,7 +190,9 @@ class _ResultList extends ConsumerWidget {
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
         crossAxisSpacing: AppSpacing.s3,
-        mainAxisExtent: 134,
+        // The row needs about 166dp of content; 210 leaves room for the
+        // compare toggle and a second line at larger text scales.
+        mainAxisExtent: 210,
       ),
       itemBuilder: (context, i) => rowFor(cars[i]),
     );

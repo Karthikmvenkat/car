@@ -43,10 +43,17 @@ class RatingStars extends StatelessWidget {
             ),
           if (count != null) ...[
             const SizedBox(width: 3),
-            Text(
-              '(${PriceFormat.compactCount(count!)})',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textTertiary,
+            // Flexible, so a narrow column drops the count to an ellipsis
+            // instead of overflowing the row.
+            Flexible(
+              child: Text(
+                '(${PriceFormat.compactCount(count!)})',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textTertiary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
               ),
             ),
           ],
