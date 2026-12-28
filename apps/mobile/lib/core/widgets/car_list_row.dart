@@ -107,7 +107,9 @@ class CarListRow extends StatelessWidget {
                     RatingStars(rating: car.rating, count: car.ratingCount),
                     if (trailing != null) ...[
                       const SizedBox(height: AppSpacing.s2),
-                      trailing!,
+                      // Flexible so the row gives way under a tight height
+                      // instead of overflowing it.
+                      Flexible(child: trailing!),
                     ],
                   ],
                 ),

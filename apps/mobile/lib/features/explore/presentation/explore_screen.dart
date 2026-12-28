@@ -193,7 +193,9 @@ class _ResultList extends ConsumerWidget {
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 460,
         crossAxisSpacing: AppSpacing.s3,
-        mainAxisExtent: 170,
+        // 196 - 12 card margin - 24 padding = 160dp for content, which needs
+        // 146 at this width. The headroom absorbs a larger text scale.
+        mainAxisExtent: 196,
       ),
       itemBuilder: (context, i) => rowFor(cars[i]),
     );
