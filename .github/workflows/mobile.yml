@@ -68,8 +68,13 @@ jobs:
             # GitHub caps annotations at about ten per check, but one
             # annotation may carry many lines if newlines are escaped as %0A.
             # Log endpoints need a token; annotation messages do not.
-            msg=$(grep -A6 -E "specific RenderFlex in question|overflowed by" test-out.txt \
-              | head -70 | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            # The failing test names identify the screen and the width;
+            # the creator chain identifies the widget. Report both.
+            names=$(grep -E "^(.*)\[E\]$|: .* \[E\]" test-out.txt | head -20)
+            chain=$(grep -E "creator: |error-causing widget was|overflowed by" test-out.txt \
+              | grep -v DEFUNCT | head -40)
+            msg=$(printf "%s\n-- WIDGETS --\n%s" "$names" "$chain" \
+              | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
             echo "::error title=flutter test failures::$msg"
           fi
           exit "$code"
