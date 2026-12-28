@@ -63,7 +63,7 @@ class QuickActions extends StatelessWidget {
           crossAxisCount: columns,
           mainAxisSpacing: AppSpacing.s3,
           crossAxisSpacing: AppSpacing.s3,
-          childAspectRatio: 0.92,
+          childAspectRatio: 0.78,
         ),
         itemBuilder: (context, i) {
           final a = _actions[i];

@@ -5,50 +5,54 @@ import 'package:primedrive4u/app/theme/theme.dart';
 
 /// The S-01 hero, per doc 04 section 7.1.
 ///
-/// "Next Car" is the only coloured run in the headline; it uses a single
-/// [TextSpan] rather than two Texts so it wraps as one paragraph at large
-/// text scales.
+/// The banner height is a floor, not a fixed size: the content column is the
+/// Stack's only unpositioned child, so the banner grows if the headline wraps
+/// further at a large text scale. A fixed height overflowed at the default
+/// scale, which failed every widget test that pumped Home.
+///
+/// "Next Car" is the only coloured run in the headline, written as one
+/// TextSpan so it wraps as a single paragraph.
 class HomeHero extends StatelessWidget {
   const HomeHero({super.key});
 
   @override
   Widget build(BuildContext context) {
     final size = AppBreakpoints.of(context);
-    final height = AppBreakpoints.heroHeight(size);
+    final minHeight = AppBreakpoints.heroHeight(size);
+    final headlineSize = size.isCompact ? 26.0 : 32.0;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppBreakpoints.gutter(size),
-        AppSpacing.s2,
-        AppBreakpoints.gutter(size),
-        AppSpacing.s2,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppBreakpoints.gutter(size),
+        vertical: AppSpacing.s2,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: SizedBox(
-          height: height,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
           child: Stack(
-            fit: StackFit.expand,
             children: [
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.surface, AppColors.bgElevated],
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.surface, AppColors.bgElevated],
+                    ),
                   ),
                 ),
               ),
-              // The diagonal red sweep from the mockup. Decoration only, so
-              // the 4.4:1 brand red is fine here.
+              // Diagonal sweep and car silhouette from the mockup. Decoration
+              // only, so the 4.4:1 brand red is acceptable here.
               Positioned(
-                right: -height * 0.35,
-                top: -height * 0.2,
+                right: -minHeight * 0.35,
+                top: -minHeight * 0.2,
                 child: Transform.rotate(
                   angle: -0.5,
                   child: Container(
-                    width: height * 0.5,
-                    height: height * 1.8,
+                    width: minHeight * 0.5,
+                    height: minHeight * 1.8,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -65,13 +69,10 @@ class HomeHero extends StatelessWidget {
               Positioned(
                 right: -16,
                 bottom: -8,
-                child: Opacity(
-                  opacity: 0.9,
-                  child: Icon(
-                    Icons.directions_car_rounded,
-                    size: height * 0.72,
-                    color: AppColors.accent.withValues(alpha: 0.85),
-                  ),
+                child: Icon(
+                  Icons.directions_car_rounded,
+                  size: minHeight * 0.66,
+                  color: AppColors.accent.withValues(alpha: 0.85),
                 ),
               ),
               Padding(
@@ -79,18 +80,24 @@ class HomeHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 260),
+                      constraints: const BoxConstraints(maxWidth: 250),
                       child: Text.rich(
                         TextSpan(
-                          style: AppTypography.displayL,
+                          style: AppTypography.displayL.copyWith(
+                            fontSize: headlineSize,
+                            height: 1.18,
+                          ),
                           children: [
                             const TextSpan(text: 'Find, Compare &\n'),
                             const TextSpan(text: 'Discover Your '),
                             TextSpan(
                               text: 'Next Car',
                               style: AppTypography.displayL.copyWith(
+                                fontSize: headlineSize,
+                                height: 1.18,
                                 color: AppColors.primary,
                               ),
                             ),
@@ -102,15 +109,17 @@ class HomeHero extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.s2),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 240),
+                      constraints: const BoxConstraints(maxWidth: 230),
                       child: Text(
-                        'Explore the latest cars, compare prices and more.',
+                        'Explore the latest cars and compare prices.',
                         style: AppTypography.bodyM.copyWith(
                           color: AppColors.textSecondary,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.s5),
+                    const SizedBox(height: AppSpacing.s4),
                     FilledButton(
                       onPressed: () => context.go(Routes.explore),
                       child: const Row(
