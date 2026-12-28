@@ -65,11 +65,12 @@ jobs:
           flutter test --coverage --reporter expanded 2>&1 | tee test-out.txt
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
-            # Surface the failure as annotations: log endpoints need auth,
-            # annotation messages do not.
-            grep -nE "\[E\]|^Expected:|^  Actual:|^Which:|Exception|FAILED|error:" test-out.txt \
-              | head -30 | while IFS= read -r line; do echo "::error::$line"; done
-            tail -15 test-out.txt | while IFS= read -r line; do echo "::error::tail| $line"; done
+            # GitHub caps annotations at about ten per check, but one
+            # annotation may carry many lines if newlines are escaped as %0A.
+            # Log endpoints need a token; annotation messages do not.
+            msg=$(grep -nE "EXCEPTION CAUGHT|overflowed|RenderFlex|The following|Expected:|Actual:|Which:|\[E\]" test-out.txt \
+              | head -60 | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            echo "::error title=flutter test failures::$msg"
           fi
           exit "$code"
 
