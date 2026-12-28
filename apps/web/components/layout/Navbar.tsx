@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/vehicles', label: 'Cars' },
+  { href: '/#demo-cars', label: 'Demo Cars' },
   { href: '/compare', label: 'Compare' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
@@ -68,7 +69,7 @@ export function Navbar() {
   if (pathname?.startsWith('/admin') || isVendorPortalPath(pathname)) return null;
 
   const active = (href: string) =>
-    href === '/' ? pathname === '/' : !!pathname?.startsWith(href);
+    href.includes('#') ? false : href === '/' ? pathname === '/' : !!pathname?.startsWith(href);
   const transparent = pathname === '/' && !scrolled && !open;
 
   return (

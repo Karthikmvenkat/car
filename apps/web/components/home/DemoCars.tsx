@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { Vehicle } from '@/lib/types';
 import { VehicleCard } from '@/components/vehicles/VehicleCard';
 import { useGsapContext, createScrollReveal, prefersReducedMotion } from '@/hooks/useGsap';
@@ -21,10 +22,16 @@ export function DemoCars({ vehicles }: DemoCarsProps) {
     });
   }, [vehicles]);
 
+  useEffect(() => {
+    if (vehicles.length > 0 && window.location.hash === '#demo-cars') {
+      document.getElementById('demo-cars')?.scrollIntoView({ block: 'start' });
+    }
+  }, [vehicles]);
+
   if (vehicles.length === 0) return null;
 
   return (
-    <section ref={sectionRef} className="section-padding bg-primary-sand/50">
+    <section ref={sectionRef} id="demo-cars" className="section-padding bg-primary-sand/50">
       <div className="container-main">
         <div className="demo-animate mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
