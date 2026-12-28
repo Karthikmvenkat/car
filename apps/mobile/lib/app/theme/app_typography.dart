@@ -1,6 +1,5 @@
-// ignore_for_file: avoid_redundant_argument_values
-// AppTypography.fontFamily is deliberately indirect: it is null until Inter
-// is bundled, at which point one edit restyles every token.
+// AppTypography.fontFamily is deliberately indirect: one edit here restyles
+// every token.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/theme/app_colors.dart';
@@ -9,9 +8,9 @@ import 'package:primedrive4u/app/theme/app_colors.dart';
 ///
 /// Numerals are tabular so prices and spec columns align in the Compare table.
 abstract final class AppTypography {
-  /// Set to 'Inter' once the font files are added to assets/fonts and
-  /// declared in pubspec.yaml. Null falls back to the platform font.
-  static const String? fontFamily = null;
+  /// Inter, bundled in assets/fonts and declared in pubspec.yaml. Changing
+  /// this one value restyles every token below.
+  static const String fontFamily = 'Inter';
 
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
