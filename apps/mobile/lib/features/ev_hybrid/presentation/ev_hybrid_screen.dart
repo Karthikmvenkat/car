@@ -64,7 +64,7 @@ class EvHybridScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('EV & Hybrid')),
       body: SafeArea(
-        child: ResponsiveBody(
+        child: ResponsiveBody.wide(
           child: ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.s8),
             children: [
