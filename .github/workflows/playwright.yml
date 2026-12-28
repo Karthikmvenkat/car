@@ -1,10 +1,10 @@
 name: Playwright functional regression
 on:
   pull_request:
-    paths: ['apps/**','prisma/**','e2e/**','scripts/**','playwright.config.ts','package*.json','.github/workflows/playwright.yml']
+    paths: ['apps/**','!apps/mobile/**','prisma/**','e2e/**','scripts/**','playwright.config.ts','package*.json','.github/workflows/playwright.yml']
   push:
     branches: ['main','codex/**']
-    paths: ['apps/**','prisma/**','e2e/**','scripts/**','playwright.config.ts','package*.json','.github/workflows/playwright.yml']
+    paths: ['apps/**','!apps/mobile/**','prisma/**','e2e/**','scripts/**','playwright.config.ts','package*.json','.github/workflows/playwright.yml']
 permissions:
   contents: read
 concurrency:
