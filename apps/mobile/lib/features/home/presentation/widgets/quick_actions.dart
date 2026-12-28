@@ -63,7 +63,9 @@ class QuickActions extends StatelessWidget {
           crossAxisCount: columns,
           mainAxisSpacing: AppSpacing.s3,
           crossAxisSpacing: AppSpacing.s3,
-          childAspectRatio: 0.78,
+          // A fixed extent, not a ratio: the ratio made the tile height
+          // depend on the column width, so it fell short at some widths.
+          mainAxisExtent: 128,
         ),
         itemBuilder: (context, i) {
           final a = _actions[i];

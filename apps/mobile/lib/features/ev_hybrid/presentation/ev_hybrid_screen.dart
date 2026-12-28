@@ -47,12 +47,16 @@ class EvHybridScreen extends ConsumerWidget {
                         color: AppColors.info,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        '${car.rangeKm} km range'
-                        '${car.batteryKwh == null ? "" : " \u00B7 "
-                                  "${car.batteryKwh} kWh"}',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.info,
+                      Flexible(
+                        child: Text(
+                          '${car.rangeKm} km range'
+                          '${car.batteryKwh == null ? "" : " \u00B7 "
+                                    "${car.batteryKwh} kWh"}',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.info,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
