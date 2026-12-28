@@ -165,7 +165,7 @@ class _KeyFacts extends StatelessWidget {
         crossAxisCount: 3,
         crossAxisSpacing: AppSpacing.s2,
         mainAxisSpacing: AppSpacing.s2,
-        mainAxisExtent: 74,
+        mainAxisExtent: 80,
       ),
       itemBuilder: (context, i) {
         final (icon, label, value) = facts[i];
@@ -192,6 +192,8 @@ class _KeyFacts extends StatelessWidget {
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textTertiary,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
