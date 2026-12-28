@@ -38,7 +38,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final saved = ref.watch(savedCarsProvider);
     final size = AppBreakpoints.of(context);
     final gutter = AppBreakpoints.gutter(size);
-    final columns = AppBreakpoints.carGridColumns(size);
 
     return Scaffold(
       appBar: AppBar(
@@ -90,12 +89,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         onAction: () =>
                             ref.read(carFiltersProvider.notifier).clearAll(),
                       )
-                    : _ResultList(
-                        cars: cars,
-                        saved: saved,
-                        columns: columns,
-                        gutter: gutter,
-                      ),
+                    : _ResultList(cars: cars, saved: saved, gutter: gutter),
               ),
             ],
           ),
@@ -148,13 +142,11 @@ class _ResultList extends ConsumerWidget {
   const _ResultList({
     required this.cars,
     required this.saved,
-    required this.columns,
     required this.gutter,
   });
 
   final List<Car> cars;
   final Set<String> saved;
-  final int columns;
   final double gutter;
 
   @override
@@ -176,27 +168,17 @@ class _ResultList extends ConsumerWidget {
       AppSpacing.s8,
     );
 
-    // One column on a phone; a grid of rows on wider layouts.
-    if (columns == 1) {
-      return ListView.builder(
-        padding: padding,
-        itemCount: cars.length,
-        itemBuilder: (context, i) => rowFor(cars[i]),
-      );
-    }
-    return GridView.builder(
+    // A single column at every width.
+    //
+    // A grid gives each cell a fixed height, and this row has no single
+    // correct height: it depends on how the model name and the spec line
+    // wrap, and on the text scale. Every fixed extent tried here overflowed
+    // at some width. A list lets each row take the height it needs, and the
+    // width is already capped by ResponsiveBody.wide, so rows stay readable
+    // on a tablet rather than running edge to edge.
+    return ListView.builder(
       padding: padding,
       itemCount: cars.length,
-      // Derived from the real available width. A screen-size column count
-      // added a column the capped body had no room for, squeezing each row
-      // to about 200dp and overflowing it.
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 460,
-        crossAxisSpacing: AppSpacing.s3,
-        // 196 - 12 card margin - 24 padding = 160dp for content, which needs
-        // 146 at this width. The headroom absorbs a larger text scale.
-        mainAxisExtent: 196,
-      ),
       itemBuilder: (context, i) => rowFor(cars[i]),
     );
   }
