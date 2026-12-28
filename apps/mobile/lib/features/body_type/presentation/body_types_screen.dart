@@ -48,7 +48,7 @@ class BodyTypesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Browse by Body Type')),
       body: SafeArea(
-        child: ResponsiveBody(
+        child: ResponsiveBody.wide(
           child: GridView.builder(
             padding: EdgeInsets.fromLTRB(
               gutter,

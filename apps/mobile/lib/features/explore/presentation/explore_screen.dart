@@ -53,7 +53,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: ResponsiveBody(
+        child: ResponsiveBody.wide(
           child: Column(
             children: [
               Padding(
@@ -187,12 +187,13 @@ class _ResultList extends ConsumerWidget {
     return GridView.builder(
       padding: padding,
       itemCount: cars.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
+      // Derived from the real available width. A screen-size column count
+      // added a column the capped body had no room for, squeezing each row
+      // to about 200dp and overflowing it.
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 460,
         crossAxisSpacing: AppSpacing.s3,
-        // The row needs about 166dp of content; 210 leaves room for the
-        // compare toggle and a second line at larger text scales.
-        mainAxisExtent: 210,
+        mainAxisExtent: 170,
       ),
       itemBuilder: (context, i) => rowFor(cars[i]),
     );
@@ -232,10 +233,15 @@ class _CompareToggle extends ConsumerWidget {
               color: inCompare ? AppColors.primary : AppColors.textTertiary,
             ),
             const SizedBox(width: 4),
-            Text(
-              inCompare ? 'In compare' : 'Compare',
-              style: AppTypography.caption.copyWith(
-                color: inCompare ? AppColors.primary : AppColors.textTertiary,
+            Flexible(
+              child: Text(
+                inCompare ? 'In compare' : 'Compare',
+                style: AppTypography.caption.copyWith(
+                  color: inCompare ? AppColors.primary : AppColors.textTertiary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
               ),
             ),
           ],

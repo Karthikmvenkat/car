@@ -23,7 +23,7 @@ class SavedScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         top: false,
-        child: ResponsiveBody(
+        child: ResponsiveBody.wide(
           child: cars.isEmpty
               ? EmptyState(
                   icon: Icons.favorite_border_rounded,
