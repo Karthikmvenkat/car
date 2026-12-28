@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -58,6 +57,26 @@ jobs:
       - name: Analyze
         # Infos are failures here: the scaffold is at zero issues and must stay there.
         run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: "DIAG test: price_format"
+        continue-on-error: true
+        run: flutter test test/price_format_test.dart
+
+      - name: "DIAG test: catalog"
+        continue-on-error: true
+        run: flutter test test/catalog_test.dart
+
+      - name: "DIAG test: theme"
+        continue-on-error: true
+        run: flutter test test/theme_test.dart
+
+      - name: "DIAG test: breakpoints"
+        continue-on-error: true
+        run: flutter test test/breakpoints_test.dart
+
+      - name: "DIAG test: app_shell"
+        continue-on-error: true
+        run: flutter test test/app_shell_test.dart
 
       - name: Test with coverage
         run: flutter test --coverage --reporter expanded
@@ -87,7 +106,6 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -131,7 +149,6 @@ jobs:
     timeout-minutes: 40
     defaults:
       run:
-        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
