@@ -142,8 +142,7 @@ GoRouter createRouter({String initialLocation = Routes.home}) {
                   ),
                   GoRoute(
                     path: 'notifications',
-                    builder: (context, state) =>
-                        const NotificationSettingsScreen(),
+                    builder: (context, state) => const NotificationsScreen(),
                   ),
                 ],
               ),

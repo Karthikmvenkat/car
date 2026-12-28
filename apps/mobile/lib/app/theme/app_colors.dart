@@ -39,6 +39,13 @@ abstract final class AppColors {
   static const Color success = primary;
   static const Color warning = Color(0xFFF5A524);
 
+  /// Brand red lightened to clear 4.5:1 on black, so it can carry text.
+  /// Measures 7.60:1; the pure brand [accent] is 4.4:1 and stays decoration-only.
+  static const Color accentText = Color(0xFFFF6B73);
+
+  /// Informational blue, used for EV and charging messaging. 9.65:1 on black.
+  static const Color info = Color(0xFF6FB4FF);
+
   /// Error copy. 6.9:1 on [bg] - passes AA where [accent] does not.
   static const Color error = Color(0xFFFF5A63);
 
