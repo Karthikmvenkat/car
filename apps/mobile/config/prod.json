@@ -1,0 +1,5 @@
+{
+  "API_BASE_URL": "https://api.primedrive4u.com/api",
+  "ENV_NAME": "prod",
+  "ENABLE_LOGGING": false
+}
