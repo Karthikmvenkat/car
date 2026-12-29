@@ -62,7 +62,9 @@ jobs:
       - name: Test with coverage
         run: |
           set +e
-          flutter test --coverage --reporter expanded 2>&1 | tee test-out.txt
+          # The screenshot tests write goldens; they are not assertions and
+          # would fail here without --update-goldens.
+          flutter test --coverage --reporter expanded --exclude-tags screenshots 2>&1 | tee test-out.txt
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             # GitHub caps annotations at about ten per check, but one
@@ -78,6 +80,19 @@ jobs:
             echo "::error title=flutter test failures::$msg"
           fi
           exit "$code"
+
+      - name: Render every screen to a PNG
+        if: always()
+        run: flutter test --update-goldens --tags screenshots
+
+      - name: Retain screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-screenshots
+          path: apps/mobile/test/screenshots/
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Retain coverage
         if: always()
