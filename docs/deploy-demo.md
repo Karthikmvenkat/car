@@ -72,10 +72,24 @@ already in the database keep working and the bucket stays private.
 The 11 files that existed only on your Windows machine have been copied
 into the bucket, so the published vehicles keep their images.
 
-**The current catalogue is test data.** The 10 published rows are bulk
-fixtures - "Audi Q8 55, Bulk Valid Variant" and similar. Their images are
-70-byte placeholder PNGs, not photographs. Worth replacing with real cars
-before showing anyone.
+**The catalogue is ten real cars**, each with manufacturer colour
+photographs: Swift, i20, Glanza, Sonet, Kiger, Taigun, XUV 3XO, Kylaq and
+two Amaze variants. The sixteen Audi rows left by bulk and end-to-end test
+runs are archived, not deleted, so they can be brought back by setting
+their status.
+
+`scripts/curate-catalogue.cjs` is what did it, and can be run again after
+a database reset. It reports by default and changes nothing without
+`--apply`.
+
+One price is wrong: the 2024 Honda Amaze VX is listed at Rs 17,00,000,
+which is roughly twice what an Amaze costs. The 2025 Amaze V beside it at
+Rs 7,99,000 is right. Worth correcting in the admin before a client sees
+both.
+
+The photographs are hot-linked from the manufacturers and from CarDekho,
+which is how the web app has always served them. That is fine for a demo
+and is a question to settle before launch, not a thing this changed.
 
 ## What this does not fix
 
