@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/app.dart';
 import 'package:primedrive4u/app/router/app_router.dart';
 import 'package:primedrive4u/app/router/routes.dart';
+import 'package:primedrive4u/app/shell/app_shell.dart';
 
 Future<void> _pumpAt(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
@@ -23,7 +24,7 @@ void main() {
   testWidgets('phone width uses the bottom navigation bar', (tester) async {
     await _pumpAt(tester, const Size(390, 844));
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
   });
 
@@ -31,7 +32,7 @@ void main() {
     await _pumpAt(tester, const Size(834, 1112));
 
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(AppBottomBar), findsNothing);
   });
 
   testWidgets('large tablet extends the rail', (tester) async {
@@ -63,7 +64,7 @@ void main() {
     await _pumpAt(tester, const Size(390, 844));
 
     int selectedIndex() =>
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+        tester.widget<AppBottomBar>(find.byType(AppBottomBar)).currentIndex;
 
     expect(selectedIndex(), 0);
 

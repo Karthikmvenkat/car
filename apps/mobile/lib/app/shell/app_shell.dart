@@ -58,7 +58,7 @@ class _BottomBarScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: _BottomBar(
+      bottomNavigationBar: AppBottomBar(
         currentIndex: navigationShell.currentIndex,
         onDestinationSelected: onDestinationSelected,
       ),
@@ -150,10 +150,15 @@ class _RailLeading extends StatelessWidget {
 /// Material's indicator wraps the icon alone, so the label always falls
 /// outside the pill. The mockup puts both inside one filled block, which
 /// is the whole look of the bar, so the row is laid out here instead.
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
+///
+/// Public, unlike the rest of the shell's parts, because it is what tells a
+/// phone layout from a tablet one and what holds the selected index. The
+/// tests read both off it, as they used to read them off NavigationBar.
+class AppBottomBar extends StatelessWidget {
+  const AppBottomBar({
     required this.currentIndex,
     required this.onDestinationSelected,
+    super.key,
   });
 
   final int currentIndex;
