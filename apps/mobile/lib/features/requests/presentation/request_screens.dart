@@ -92,7 +92,9 @@ class _RequestScreen extends ConsumerWidget {
                   isSaved: saved.contains(car.slug),
                   onSaveToggle: () =>
                       ref.read(savedCarsProvider.notifier).toggle(car.slug),
-                  onTap: () => context.push(Routes.contact),
+                  // Carries the car, so the enquiry names the one the
+                  // reader picked rather than opening blank.
+                  onTap: () => context.push(Routes.enquiryFor(car.slug)),
                   trailing: const Icon(
                     Icons.chat_bubble_outline_rounded,
                     size: 16,

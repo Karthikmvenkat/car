@@ -21,6 +21,18 @@ abstract final class Routes {
 
   /// S-16. Offers, which vary by dealer and city.
   static const String deals = '/deals';
+
+  /// The enquiry form as a page above the shell, so it stacks over a car
+  /// rather than replacing it.
+  ///
+  /// [contact] is the same screen reached from the drawer, inside the Home
+  /// branch. This one exists because car details lives on the root
+  /// navigator: pushing a branch location from there puts the whole shell
+  /// over the car with nothing to go back to.
+  static const String enquiry = '/enquiry';
+
+  /// The enquiry for one car, which the form then names.
+  static String enquiryFor(String slug) => '$enquiry?car=$slug';
   static const String about = '/about';
   static const String contact = '/contact';
   static const String faqs = '/faqs';

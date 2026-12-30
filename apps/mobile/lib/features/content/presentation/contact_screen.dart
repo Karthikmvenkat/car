@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
+import 'package:primedrive4u/core/catalog/car.dart';
 import 'package:primedrive4u/core/state/catalog_providers.dart';
 import 'package:primedrive4u/features/auth/presentation/auth_scaffold.dart';
 
@@ -9,8 +10,15 @@ import 'package:primedrive4u/features/auth/presentation/auth_scaffold.dart';
 /// When cars are in the comparison tray the enquiry offers to attach them,
 /// which is the open question raised in the docs README; the attach is
 /// opt-in and visible rather than implicit.
+///
+/// [carSlug] names the car the reader came from. Without it the form asked
+/// "what would you like to know?" of someone who had just pressed Request
+/// a quote on a particular car, and carried nothing to say which.
 class ContactScreen extends ConsumerStatefulWidget {
-  const ContactScreen({super.key});
+  const ContactScreen({this.carSlug, super.key});
+
+  /// The car this enquiry is about, if it came from one.
+  final String? carSlug;
 
   @override
   ConsumerState<ContactScreen> createState() => _ContactScreenState();
@@ -26,12 +34,40 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
   bool _submitted = false;
 
   @override
+  void initState() {
+    super.initState();
+    final car = _car(ref.read(carsProvider));
+    if (car == null) return;
+    // A starting line, not a locked one: it stays editable, and the car is
+    // named in the heading as well so clearing this does not lose it.
+    _message.text =
+        'I would like a quote for the ${car.displayName}, '
+        'including on-road price.';
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _phone.dispose();
     _message.dispose();
     super.dispose();
+  }
+
+  /// The car this enquiry is about, or null.
+  ///
+  /// Matched here rather than through carBySlugProvider, which falls back
+  /// to the first car in the catalog for a slug it does not know. That is
+  /// right for a details screen reached from a list, and wrong here: a
+  /// link with a mistyped car would open an enquiry confidently naming a
+  /// car the reader never looked at.
+  Car? _car(List<Car> cars) {
+    final slug = widget.carSlug;
+    if (slug == null) return null;
+    for (final car in cars) {
+      if (car.slug == slug) return car;
+    }
+    return null;
   }
 
   @override
@@ -77,11 +113,15 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
       );
     }
 
+    final car = _car(ref.watch(carsProvider));
+
     return AuthScaffold(
-      title: 'Contact Us',
-      subtitle:
-          'Tell us what you are looking for and we will pass it to a '
-          'dealer near you.',
+      title: car == null ? 'Contact Us' : 'Request a quote',
+      subtitle: car == null
+          ? 'Tell us what you are looking for and we will pass it to a '
+                'dealer near you.'
+          : 'About the ${car.displayName}. We will pass this to a dealer '
+                'near you, who confirms the on-road price.',
       children: [
         Form(
           key: _formKey,

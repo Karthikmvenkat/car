@@ -160,6 +160,14 @@ GoRouter createRouter({String initialLocation = Routes.home}) {
         ],
       ),
 
+      // --- Enquiry: pushed above the shell, so a car stays underneath --
+      GoRoute(
+        path: Routes.enquiry,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) =>
+            ContactScreen(carSlug: state.uri.queryParameters['car']),
+      ),
+
       // --- Car details: pushed above the shell -------------------------
       GoRoute(
         path: Routes.carPattern,

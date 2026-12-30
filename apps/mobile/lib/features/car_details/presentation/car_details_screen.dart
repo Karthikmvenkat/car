@@ -247,13 +247,38 @@ class _VariantRow extends StatelessWidget {
 }
 
 /// Persistent enquiry bar, per doc 01 FR-05.7.
-class _EnquiryBar extends StatelessWidget {
+class _EnquiryBar extends ConsumerWidget {
   const _EnquiryBar({required this.car});
 
   final Car car;
 
+  /// Puts this car in the tray, then opens Compare.
+  ///
+  /// Going there without adding it left the reader on an empty Compare
+  /// screen, having just pressed Compare on a particular car - which is
+  /// indistinguishable from the button doing nothing.
+  ///
+  /// go, not push: Compare is a shell branch and this screen sits above
+  /// the shell, so pushing it laid the whole shell over the car with
+  /// nothing to go back to.
+  void _compare(BuildContext context, WidgetRef ref) {
+    AppHaptics.selection();
+    if (!ref.read(compareProvider).contains(car.slug) &&
+        !ref.read(compareProvider.notifier).add(car.slug)) {
+      // The tray is full and this car is not in it. Say so and stay:
+      // leaving for Compare would look like the car had been added.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Compare holds four cars. Remove one first.'),
+        ),
+      );
+      return;
+    }
+    context.go(Routes.compare);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.s4),
@@ -267,7 +292,7 @@ class _EnquiryBar extends StatelessWidget {
               child: SizedBox(
                 height: AppSizes.buttonForm,
                 child: OutlinedButton(
-                  onPressed: () => context.push(Routes.compare),
+                  onPressed: () => _compare(context, ref),
                   child: const Text('Compare'),
                 ),
               ),
@@ -282,7 +307,9 @@ class _EnquiryBar extends StatelessWidget {
                     // Sending an enquiry is a commitment, so it is the one
                     // button on this screen with a weightier haptic.
                     AppHaptics.commit();
-                    context.push(Routes.contact);
+                    // Carries the car, so the form opens naming it rather
+                    // than as a blank enquiry about nothing.
+                    context.push(Routes.enquiryFor(car.slug));
                   },
                   child: const Text('Request a quote'),
                 ),
