@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo tile's own near-black, from primedrive-icon.svg. -->
+    <color name="ic_launcher_background">#0A0A0A</color>
+
+    <!-- The app's canvas. The splash holds this colour so the handover to
+         the first Flutter frame is invisible rather than a flash of white. -->
+    <color name="splash_background">#020B0A</color>
+</resources>

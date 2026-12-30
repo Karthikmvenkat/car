@@ -1,0 +1,7 @@
+# core.autocrlf is on for this repository, and git protects these only by
+# guessing they are binary. Say so, so a font can never be line-ending
+# mangled into a file that still loads but renders wrongly.
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary

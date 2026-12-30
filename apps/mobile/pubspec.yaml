@@ -1,0 +1,66 @@
+name: primedrive4u
+description: PrimeDrive4U - Car Discovery & Comparison. Flutter app for Android and iOS.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
+
+dependencies:
+  # Images
+  cached_network_image: ^3.4.1
+
+  # Cupertino widgets (flutter/cupertino.dart deprecated after 3.47)
+  cupertino_ui: ^1.1.8
+
+  # Networking
+  dio: ^5.7.0
+
+  flutter:
+    sdk: flutter
+
+  # State management (TRD 3)
+  flutter_riverpod: ^2.5.1
+
+  # Secure token storage (TRD 5)
+  flutter_secure_storage: ^9.2.2
+
+  # Routing (TRD 3, app flow doc 03)
+  go_router: ^14.2.7
+
+  # Material widgets (flutter/material.dart deprecated after 3.47)
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  mocktail: ^1.0.4
+  very_good_analysis: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Brand assets taken from the live site at primedrive4u.com: the wordmark,
+  # the app icon and the home hero photograph. They are the owner's own
+  # artwork, served from their own domain.
+  assets:
+    - assets/brand/
+
+  # Inter, as doc 04 section 4 specifies. Version 4.1 static weights from
+  # the upstream release at github.com/rsms/inter, SIL Open Font License
+  # 1.1; the licence travels with the files in assets/fonts.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800

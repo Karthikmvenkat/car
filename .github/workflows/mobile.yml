@@ -1,0 +1,195 @@
+name: Mobile app (Flutter)
+
+on:
+  pull_request:
+    paths: ['apps/mobile/**', '.github/workflows/mobile.yml']
+  push:
+    branches: ['main', 'codex/**']
+    paths: ['apps/mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+    inputs:
+      run_ios:
+        description: 'Also build iOS (macOS runner)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with apps/mobile/.fvmrc and doc 02 section 1.
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  verify:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Confirm the pinned SDK is the one in use
+        run: |
+          flutter --version
+          test "$(flutter --version | head -1 | awk '{print $2}')" = "${FLUTTER_VERSION}" \
+            || { echo "::error::Flutter version drift: expected ${FLUTTER_VERSION}"; exit 1; }
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        # Infos are failures here: the scaffold is at zero issues and must stay there.
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Test with coverage
+        run: |
+          set +e
+          # The screenshot tests write goldens; they are not assertions and
+          # would fail here without --update-goldens.
+          flutter test --coverage --reporter expanded --exclude-tags screenshots 2>&1 | tee test-out.txt
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # GitHub caps annotations at about ten per check, but one
+            # annotation may carry many lines if newlines are escaped as %0A.
+            # Log endpoints need a token; annotation messages do not.
+            # The failing test names identify the screen and the width;
+            # the creator chain identifies the widget. Report both.
+            names=$(grep -E "^(.*)\[E\]$|: .* \[E\]" test-out.txt | head -20)
+            chain=$(grep -E "creator: |error-causing widget was|overflowed by" test-out.txt \
+              | grep -v DEFUNCT | head -40)
+            msg=$(printf "%s\n-- WIDGETS --\n%s" "$names" "$chain" \
+              | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            echo "::error title=flutter test failures::$msg"
+          fi
+          exit "$code"
+
+      - name: Render every screen to a PNG
+        if: always()
+        run: flutter test --update-goldens --tags screenshots
+
+      - name: Retain screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-screenshots
+          path: apps/mobile/test/screenshots/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Retain coverage
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-coverage
+          path: apps/mobile/coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Retain failed golden diffs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-golden-failures
+          path: apps/mobile/test/**/failures/**
+          retention-days: 7
+          if-no-files-found: ignore
+
+  build-android:
+    name: Build Android (debug)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # The API the debug APK talks to, overriding the config file. It
+      # lives in a repository variable so a machine-specific address - a
+      # laptop on someone's Wi-Fi, say - never lands in the repository.
+      # Unset, the APK uses whatever staging.json names.
+      - name: Build debug APK
+        env:
+          API_BASE_URL: ${{ vars.MOBILE_API_BASE_URL }}
+        run: |
+          if [ -n "$API_BASE_URL" ]; then
+            echo "API base: $API_BASE_URL" >> "$GITHUB_STEP_SUMMARY"
+            flutter build apk --debug \
+              --dart-define-from-file=config/staging.json \
+              --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            flutter build apk --debug --dart-define-from-file=config/staging.json
+          fi
+
+      - name: Report APK size
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          size=$(stat -c%s "$apk")
+          echo "APK: $((size / 1024 / 1024)) MB ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-apk-debug
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iOS (no codesign)
+    needs: verify
+    # macOS runners bill at a premium, so this runs on main and on request only.
+    if: github.ref == 'refs/heads/main' || inputs.run_ios
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build iOS
+        run: flutter build ios --debug --no-codesign --dart-define-from-file=config/staging.json

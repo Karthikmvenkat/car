@@ -1,0 +1,5 @@
+{
+  "API_BASE_URL": "https://staging-api.primedrive4u.com/api",
+  "ENV_NAME": "staging",
+  "ENABLE_LOGGING": true
+}
