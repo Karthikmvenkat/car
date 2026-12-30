@@ -133,6 +133,10 @@ class _Rating extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No ratings, nothing to say. A "0.0 (0)" on every card reads as a
+    // catalogue of badly reviewed cars rather than one without reviews.
+    if (car.ratingCount == 0) return const SizedBox.shrink();
+
     final count = PriceFormat.compactCount(car.ratingCount);
     return Semantics(
       label: '${car.rating} out of 5, $count ratings',

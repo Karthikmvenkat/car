@@ -1,18 +1,52 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:primedrive4u/core/api/catalog_api.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
-import 'package:primedrive4u/core/catalog/sample_catalog.dart';
 import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
-/// The catalogue.
-///
-/// Backed by [SampleCatalog] today. When the endpoints in doc 05 section 4
-/// exist this becomes a `FutureProvider` over the repository and the screens
-/// gain their loading states; nothing else about the widget tree changes.
-final carsProvider = Provider<List<Car>>((ref) => SampleCatalog.cars);
+final catalogApiProvider = Provider<CatalogApi>((ref) => CatalogApi());
 
-final carBySlugProvider = Provider.family<Car, String>(
-  (ref, slug) => SampleCatalog.bySlug(slug),
+/// The catalogue, as the admin publishes it.
+///
+/// This is the only place the app learns what cars exist. There is no
+/// fallback to the sample list: showing cars that are not in the
+/// catalogue would be worse than showing that the catalogue could not be
+/// reached, because nothing on the screen would say which it was.
+class CatalogNotifier extends AsyncNotifier<List<Car>> {
+  @override
+  Future<List<Car>> build() => ref.read(catalogApiProvider).fetchCars();
+
+  /// Fetch again, keeping what is on screen until the new list arrives.
+  Future<void> refresh() async {
+    state = await AsyncValue.guard(
+      () => ref.read(catalogApiProvider).fetchCars(),
+    );
+  }
+}
+
+final catalogProvider = AsyncNotifierProvider<CatalogNotifier, List<Car>>(
+  CatalogNotifier.new,
 );
+
+/// The cars, or an empty list while they are still being fetched.
+///
+/// Screens read this rather than the AsyncValue, and show their loading
+/// and error states through CatalogGate, which wraps them. That keeps the
+/// filtering and sorting in each screen written against a plain list.
+final carsProvider = Provider<List<Car>>(
+  (ref) => ref.watch(catalogProvider).valueOrNull ?? const <Car>[],
+);
+
+/// One car, or null when the catalogue has not loaded or does not hold it.
+///
+/// Nullable, unlike the sample catalogue it replaces: that one answered a
+/// slug it did not know with the first car on the list, which on a shared
+/// link would have shown someone a car they had never asked about.
+final carBySlugProvider = Provider.family<Car?, String>((ref, slug) {
+  for (final car in ref.watch(carsProvider)) {
+    if (car.slug == slug) return car;
+  }
+  return null;
+});
 
 /// Saved cars, keyed by slug.
 ///
@@ -87,7 +121,14 @@ final compareProvider = StateNotifierProvider<CompareNotifier, List<String>>(
 );
 
 /// Resolved cars currently in the comparison tray, in insertion order.
+///
+/// A slug the catalogue no longer holds is dropped rather than resolved to
+/// some other car: a model can be withdrawn while it sits in the tray.
 final compareCarsProvider = Provider<List<Car>>((ref) {
-  final slugs = ref.watch(compareProvider);
-  return slugs.map(SampleCatalog.bySlug).toList();
+  final cars = <Car>[];
+  for (final slug in ref.watch(compareProvider)) {
+    final car = ref.watch(carBySlugProvider(slug));
+    if (car != null) cars.add(car);
+  }
+  return cars;
 });

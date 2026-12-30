@@ -24,6 +24,8 @@ import 'package:primedrive4u/features/profile/presentation/profile_screen.dart';
 import 'package:primedrive4u/features/profile/presentation/settings_screen.dart';
 import 'package:primedrive4u/features/saved/presentation/saved_screen.dart';
 
+import 'fake_catalog.dart';
+
 /// Renders every screen to a PNG so the interface can be looked at without a
 /// device. Run with `flutter test --update-goldens --tags screenshots`; the
 /// images land in test/screenshots and CI uploads them.
@@ -58,6 +60,7 @@ Future<void> _shoot(
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: catalogOverrides,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,

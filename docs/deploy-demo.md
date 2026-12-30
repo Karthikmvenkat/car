@@ -91,11 +91,29 @@ The photographs are hot-linked from the manufacturers and from CarDekho,
 which is how the web app has always served them. That is fine for a demo
 and is a question to settle before launch, not a thing this changed.
 
+## 4. Point the app at it
+
+The app reads the catalogue over HTTP now. The URL is compiled in, from
+`apps/mobile/config/<env>.json`, so it is set at build time:
+
+```json
+{ "API_BASE_URL": "https://<service>.onrender.com/api" }
+```
+
+`staging.json` currently names `staging-api.primedrive4u.com`, which does
+not exist. Until it is changed the app shows "Could not reach the
+catalogue" with a Try again button - which is correct behaviour, not a
+bug, but it is not a demo.
+
+CI builds the APK from `staging.json`, so changing that file is what makes
+the next APK talk to the deployed API.
+
 ## What this does not fix
 
-- **The app.** `catalog_providers.dart` returns `SampleCatalog.cars`;
-  `AppEnv.apiBaseUrl` is declared and never read. Nothing an admin does can
-  reach the app until it has an API client.
+- **Ratings in the app.** The catalogue carries no owner ratings, so the
+  star row is hidden rather than showing 0.0. Several cars are also missing
+  an engine size or mileage figure; those lines are left out rather than
+  printed as a dash.
 - **Vendors.** The `Role` enum has no vendor or dealer, and `Vehicle` has no
   owner column. The `/uploads/vendors/<id>/` paths in the database came from
   a seeding script, not from a vendor feature.

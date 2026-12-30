@@ -5,6 +5,8 @@ import 'package:primedrive4u/core/catalog/sample_catalog.dart';
 import 'package:primedrive4u/core/state/catalog_providers.dart';
 import 'package:primedrive4u/core/state/filter_state.dart';
 
+import 'fake_catalog.dart';
+
 void main() {
   // SavedCarsNotifier and CompareNotifier fire a haptic when they change,
   // which goes out over a platform channel. These are plain unit tests, so
@@ -71,7 +73,13 @@ void main() {
   group('filters', () {
     late ProviderContainer container;
 
-    setUp(() => container = ProviderContainer());
+    // The catalogue is fetched now, so the container is given the fake
+    // and waited on: read synchronously it would be empty, which is what
+    // a screen sees for the first frame but not what these assert about.
+    setUp(() async {
+      container = ProviderContainer(overrides: catalogOverrides);
+      await container.read(catalogProvider.future);
+    });
     tearDown(() => container.dispose());
 
     test('no filters returns every car', () {
@@ -164,7 +172,13 @@ void main() {
   group('compare tray', () {
     late ProviderContainer container;
 
-    setUp(() => container = ProviderContainer());
+    // The catalogue is fetched now, so the container is given the fake
+    // and waited on: read synchronously it would be empty, which is what
+    // a screen sees for the first frame but not what these assert about.
+    setUp(() async {
+      container = ProviderContainer(overrides: catalogOverrides);
+      await container.read(catalogProvider.future);
+    });
     tearDown(() => container.dispose());
 
     test('caps at four and reports refusal', () {

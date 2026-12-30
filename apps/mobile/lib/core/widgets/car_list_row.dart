@@ -97,8 +97,12 @@ class CarListRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${car.engine}  \u00B7  ${car.fuelLabel}  \u00B7  '
-                      '${car.transmissionLabel}',
+                      // Built from what the car actually has: a missing
+                      // engine size left a dangling separator and read
+                      // as though the line had failed to load.
+                      [car.engine, car.fuelLabel, car.transmissionLabel]
+                          .where((p) => p.isNotEmpty && p != '-')
+                          .join('  \u00B7  '),
                       style: AppTypography.caption.copyWith(
                         color: AppColors.textSecondary,
                       ),

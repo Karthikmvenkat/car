@@ -22,6 +22,12 @@ class RatingStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Nothing to show rather than a hollow "0.0 (0)". The catalogue
+    // carries no owner ratings yet, and a zero reads as a bad car.
+    if (rating <= 0 && (count == null || count == 0)) {
+      return const SizedBox.shrink();
+    }
+
     final label = StringBuffer('rated $rating out of 5');
     if (count != null) label.write(', from $count ratings');
 

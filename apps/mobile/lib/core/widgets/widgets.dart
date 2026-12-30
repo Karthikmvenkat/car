@@ -4,6 +4,7 @@ export 'app_search_field.dart';
 export 'car_card.dart';
 export 'car_list_row.dart';
 export 'car_photo.dart';
+export 'catalog_gate.dart';
 export 'empty_state.dart';
 export 'filter_chip_row.dart';
 export 'gap.dart';

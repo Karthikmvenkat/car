@@ -18,6 +18,12 @@ class CarDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final car = ref.watch(carBySlugProvider(slug));
+    if (car == null) {
+      // The catalogue is still arriving, could not be reached, or no
+      // longer lists this car. A shared link can outlive a listing, so
+      // the three are told apart rather than all showing as empty.
+      return _CarUnavailable(state: ref.watch(catalogProvider));
+    }
     final saved = ref.watch(savedCarsProvider).contains(slug);
     final inCompare = ref.watch(compareProvider).contains(slug);
     final size = AppBreakpoints.of(context);
@@ -150,7 +156,13 @@ class _KeyFacts extends StatelessWidget {
             ? Icons.battery_charging_full_rounded
             : Icons.speed_rounded,
         car.isElectrified ? 'Range' : 'Mileage',
-        car.isElectrified ? '${car.rangeKm} km' : '${car.mileage} km/l',
+        // The unit belongs to the figure, so an absent figure takes no
+        // unit with it: "- km/l" reads as a measurement, not a gap.
+        car.isElectrified
+            ? '${car.rangeKm} km'
+            : car.mileage.isEmpty
+            ? PriceFormat.absent
+            : '${car.mileage} km/l',
       ),
       (Icons.airline_seat_recline_normal_rounded, 'Seating', '${car.seating}'),
       (Icons.shield_rounded, 'Safety', '${car.safetyRating} star'),
@@ -318,6 +330,75 @@ class _EnquiryBar extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Shown in place of a car that is not there to show.
+class _CarUnavailable extends ConsumerWidget {
+  const _CarUnavailable({required this.state});
+
+  final AsyncValue<List<Car>> state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s6),
+          child: switch (state) {
+            AsyncLoading() => const CircularProgressIndicator(),
+            AsyncError() => _Message(
+              icon: Icons.cloud_off_rounded,
+              title: 'Could not reach the catalogue',
+              body: 'Check your connection and try again.',
+              action: FilledButton(
+                onPressed: () => ref.read(catalogProvider.notifier).refresh(),
+                child: const Text('Try again'),
+              ),
+            ),
+            _ => const _Message(
+              icon: Icons.search_off_rounded,
+              title: 'This car is no longer listed',
+              body: 'It may have been withdrawn since this link was shared.',
+            ),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 44, color: AppColors.textTertiary),
+        const SizedBox(height: AppSpacing.s4),
+        Text(title, style: AppTypography.h2, textAlign: TextAlign.center),
+        const SizedBox(height: AppSpacing.s2),
+        Text(
+          body,
+          style: AppTypography.bodyM.copyWith(color: AppColors.textSecondary),
+          textAlign: TextAlign.center,
+        ),
+        if (action != null) ...[const SizedBox(height: AppSpacing.s5), action!],
+      ],
     );
   }
 }

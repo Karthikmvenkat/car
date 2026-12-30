@@ -46,83 +46,85 @@ class HomeScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: AppRefresh(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-          children: [
-            const HomeTopBar(),
-            const HomeHero(),
-            const Gap(AppSpacing.s5),
-            QuickActions(
-              actions: [
-                QuickAction(
-                  label: 'Browse Cars',
-                  icon: Icons.directions_car_outlined,
-                  onTap: () => context.go(Routes.explore),
-                ),
-                QuickAction(
-                  label: 'Compare Cars',
-                  icon: Icons.compare_arrows_rounded,
-                  onTap: () => context.go(Routes.compare),
-                ),
-                QuickAction(
-                  label: 'My Shortlist',
-                  icon: Icons.bookmark_border_rounded,
-                  onTap: () => context.go(Routes.saved),
-                ),
-                QuickAction(
-                  label: 'Deals & Offers',
-                  icon: Icons.local_offer_outlined,
-                  onTap: () => context.push(Routes.deals),
-                ),
-              ],
-            ),
-            SectionHeader(
-              title: 'Popular Cars',
-              actionLabel: 'View All',
-              onAction: () => exploreBy((n) => n.setSort(CarSort.popularity)),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.homeGutter,
-                AppSpacing.s5,
-                AppSpacing.homeGutter,
-                AppSpacing.s2,
+        child: CatalogGate(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            children: [
+              const HomeTopBar(),
+              const HomeHero(),
+              const Gap(AppSpacing.s5),
+              QuickActions(
+                actions: [
+                  QuickAction(
+                    label: 'Browse Cars',
+                    icon: Icons.directions_car_outlined,
+                    onTap: () => context.go(Routes.explore),
+                  ),
+                  QuickAction(
+                    label: 'Compare Cars',
+                    icon: Icons.compare_arrows_rounded,
+                    onTap: () => context.go(Routes.compare),
+                  ),
+                  QuickAction(
+                    label: 'My Shortlist',
+                    icon: Icons.bookmark_border_rounded,
+                    onTap: () => context.go(Routes.saved),
+                  ),
+                  QuickAction(
+                    label: 'Deals & Offers',
+                    icon: Icons.local_offer_outlined,
+                    onTap: () => context.push(Routes.deals),
+                  ),
+                ],
               ),
-            ),
-            _CarRow(cars: popular.take(8).toList()),
-            const Gap(AppSpacing.s6),
-            PromoBanner(
-              lead: 'Demo Cars',
-              highlight: 'Book a test drive',
-              body: 'See the car in person before you decide.',
-              cta: 'View Demo Cars',
-              onTap: () => context.push(Routes.demoCars),
-            ),
-            if (fresh.isNotEmpty) ...[
-              // No View All: the row already holds every car that is
-              // new or upcoming, and Explore has no sort that expresses
-              // launch status, so the link would land somewhere else.
-              const SectionHeader(
-                title: 'New & Upcoming',
-                padding: EdgeInsets.fromLTRB(
+              SectionHeader(
+                title: 'Popular Cars',
+                actionLabel: 'View All',
+                onAction: () => exploreBy((n) => n.setSort(CarSort.popularity)),
+                padding: const EdgeInsets.fromLTRB(
                   AppSpacing.homeGutter,
                   AppSpacing.s5,
                   AppSpacing.homeGutter,
                   AppSpacing.s2,
                 ),
               ),
-              _CarRow(cars: fresh),
+              _CarRow(cars: popular.take(8).toList()),
+              const Gap(AppSpacing.s6),
+              PromoBanner(
+                lead: 'Demo Cars',
+                highlight: 'Book a test drive',
+                body: 'See the car in person before you decide.',
+                cta: 'View Demo Cars',
+                onTap: () => context.push(Routes.demoCars),
+              ),
+              if (fresh.isNotEmpty) ...[
+                // No View All: the row already holds every car that is
+                // new or upcoming, and Explore has no sort that expresses
+                // launch status, so the link would land somewhere else.
+                const SectionHeader(
+                  title: 'New & Upcoming',
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.homeGutter,
+                    AppSpacing.s5,
+                    AppSpacing.homeGutter,
+                    AppSpacing.s2,
+                  ),
+                ),
+                _CarRow(cars: fresh),
+              ],
+              const Gap(AppSpacing.s6),
+              PromoBanner(
+                lead: 'Explore',
+                highlight: 'EV & Hybrid Cars',
+                body: 'A cleaner, smarter and more efficient drive.',
+                cta: 'Explore Now',
+                image: 'assets/brand/electric.webp',
+                onTap: () => context.push(Routes.evHybrid),
+              ),
+              const Gap(AppSpacing.s5),
+              const _PriceDisclaimer(),
             ],
-            const Gap(AppSpacing.s6),
-            PromoBanner(
-              lead: 'Explore',
-              highlight: 'EV & Hybrid Cars',
-              body: 'A cleaner, smarter and more efficient drive.',
-              cta: 'Explore Now',
-              image: 'assets/brand/electric.webp',
-              onTap: () => context.push(Routes.evHybrid),
-            ),
-            const Gap(AppSpacing.s5),
-            const _PriceDisclaimer(),
-          ],
+          ),
         ),
       ),
     );

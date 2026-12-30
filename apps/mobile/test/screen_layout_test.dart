@@ -16,6 +16,8 @@ import 'package:primedrive4u/features/profile/presentation/profile_screen.dart';
 import 'package:primedrive4u/features/profile/presentation/settings_screen.dart';
 import 'package:primedrive4u/features/saved/presentation/saved_screen.dart';
 
+import 'fake_catalog.dart';
+
 /// Each screen on its own, at three widths.
 ///
 /// The shell test pumps all five branches at once, so an overflow anywhere
@@ -39,6 +41,7 @@ Future<void> _pump(WidgetTester tester, Size size, Widget screen) async {
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: catalogOverrides,
       child: MaterialApp(theme: AppTheme.dark, home: screen),
     ),
   );

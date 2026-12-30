@@ -6,6 +6,8 @@ import 'package:primedrive4u/app/router/app_router.dart';
 import 'package:primedrive4u/app/router/routes.dart';
 import 'package:primedrive4u/app/shell/app_shell.dart';
 
+import 'fake_catalog.dart';
+
 Future<void> _pumpAt(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -13,7 +15,10 @@ Future<void> _pumpAt(WidgetTester tester, Size size) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [routerProvider.overrideWithValue(createRouter())],
+      overrides: [
+        ...catalogOverrides,
+        routerProvider.overrideWithValue(createRouter()),
+      ],
       child: const PrimeDrive4UApp(),
     ),
   );
@@ -85,6 +90,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...catalogOverrides,
           routerProvider.overrideWithValue(
             createRouter(initialLocation: '/does-not-exist'),
           ),

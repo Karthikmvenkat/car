@@ -177,10 +177,12 @@ class _ResultList extends ConsumerWidget {
     // width is already capped by ResponsiveBody.wide, so rows stay readable
     // on a tablet rather than running edge to edge.
     return AppRefresh(
-      child: ListView.builder(
-        padding: padding,
-        itemCount: cars.length,
-        itemBuilder: (context, i) => rowFor(cars[i]),
+      child: CatalogGate(
+        child: ListView.builder(
+          padding: padding,
+          itemCount: cars.length,
+          itemBuilder: (context, i) => rowFor(cars[i]),
+        ),
       ),
     );
   }
