@@ -47,7 +47,10 @@ Future<void> _pump(WidgetTester tester, Size size, Widget screen) async {
 
 void main() {
   final screens = <String, Widget Function()>{
-    'Home': HomeScreen.new,
+    // Home carries no Scaffold of its own: the shell provides it, and
+    // the drawer hangs off that one. Pumped bare it would have no
+    // Material ancestor, so it is given the Scaffold it has in the app.
+    'Home': () => const Scaffold(body: HomeScreen()),
     'Explore': ExploreScreen.new,
     'Filters': FiltersScreen.new,
     'Compare': CompareScreen.new,

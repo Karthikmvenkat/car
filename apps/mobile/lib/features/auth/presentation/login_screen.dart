@@ -34,6 +34,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _google() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Google sign-in is not connected yet.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
@@ -77,6 +83,20 @@ class _LoginScreenState extends State<LoginScreen> {
           height: AppSizes.buttonForm,
           child: FilledButton(onPressed: _submit, child: const Text('Sign in')),
         ),
+        const SizedBox(height: AppSpacing.s5),
+        const _Or(),
+        const SizedBox(height: AppSpacing.s5),
+        SizedBox(
+          height: AppSizes.buttonForm,
+          child: OutlinedButton.icon(
+            onPressed: _google,
+            // A neutral mark, not a drawn imitation of Google's own. The
+            // official asset goes here when the sign-in is wired up;
+            // their brand guidelines do not allow a lookalike.
+            icon: const Icon(Icons.account_circle_outlined, size: 20),
+            label: const Text('Continue with Google'),
+          ),
+        ),
         const SizedBox(height: AppSpacing.s4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -95,6 +115,30 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: AppSpacing.s4),
         const AuthNotImplementedNotice(),
+      ],
+    );
+  }
+}
+
+/// A rule with 'or' set into it, between the two ways in.
+class _Or extends StatelessWidget {
+  const _Or();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: AppColors.border)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+          child: Text(
+            'or',
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textTertiary,
+            ),
+          ),
+        ),
+        const Expanded(child: Divider(color: AppColors.border)),
       ],
     );
   }

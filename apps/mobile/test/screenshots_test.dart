@@ -77,7 +77,8 @@ void main() {
   setUpAll(_loadFonts);
 
   final screens = <String, Widget Function()>{
-    '01-home': HomeScreen.new,
+    // Home has no Scaffold of its own; the shell provides it.
+    '01-home': () => const Scaffold(body: HomeScreen()),
     '02-explore': ExploreScreen.new,
     '03-filters': FiltersScreen.new,
     '04-car-details': () => const CarDetailsScreen(slug: 'hyundai-creta'),
@@ -102,7 +103,7 @@ void main() {
     await _shoot(
       tester,
       '14-home-tablet',
-      const HomeScreen(),
+      const Scaffold(body: HomeScreen()),
       logical: const Size(834, 1112),
     );
   });

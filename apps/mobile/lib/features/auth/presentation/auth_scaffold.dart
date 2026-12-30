@@ -38,22 +38,38 @@ class AuthScaffold extends StatelessWidget {
                 // Align, because a ListView hands its children a tight
                 // width: without it the 64 is ignored and the icon is
                 // stretched across the screen as a band.
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    label: 'PrimeDrive4U',
-                    excludeSemantics: true,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      child: Image.asset(
-                        'assets/brand/apple-touch-icon.png',
-                        width: 64,
-                        height: 64,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, _, _) =>
-                            const SizedBox.shrink(),
+                Semantics(
+                  label: 'PrimeDrive4U',
+                  excludeSemantics: true,
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        child: Image.asset(
+                          'assets/brand/apple-touch-icon.png',
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, _, _) =>
+                              const SizedBox.shrink(),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: AppSpacing.s3),
+                      // The name, not the icon alone. The mark on its own
+                      // says nothing to someone who has not learnt it yet.
+                      Flexible(
+                        child: Image.asset(
+                          'assets/brand/primedrive-logo-light.png',
+                          height: 24,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.centerLeft,
+                          errorBuilder: (context, _, _) => const Text(
+                            'PrimeDrive4U',
+                            style: AppTypography.h2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s4),
