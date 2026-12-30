@@ -1,31 +1,48 @@
+# Render blueprint for the PrimeDrive4U API.
+#
+# The database is Neon, not a Render Postgres: it already holds the live
+# catalogue, and Render's free Postgres expires after 30 days. So there is
+# no `databases:` block here - DATABASE_URL is pasted in instead.
+#
+# Uploads go to the Neon object bucket for the same reason the database is
+# external: a container's disk is wiped on every deploy and every restart,
+# and photographs stored on it disappear with it.
 services:
   - type: web
-    name: car-api
-    env: node
-    region: oregon
+    name: primedrive4u-api
+    runtime: docker
+    # Closest region to the Neon database (ap-southeast-1). Crossing an
+    # ocean on every query is the one latency cost not worth paying.
+    region: singapore
     plan: free
-    buildCommand: cd ../.. && npm ci && npx prisma generate --schema=prisma/schema.prisma && npm run build --workspace=apps/api
-    startCommand: npm run start --workspace=apps/api
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Migrations run on boot, not at build time: the build has no database
+    # credentials, and a migration that runs once per deploy is what keeps
+    # the schema and the code in step.
+    dockerCommand: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node apps/api/dist/main.js"
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 4000
+      - key: FRONTEND_URL
+        value: https://www.primedrive4u.com
+      # Paste the Neon pooled connection string.
       - key: DATABASE_URL
-        fromDatabase:
-          name: car-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
-    healthCheckPath: /api/health
-
-databases:
-  - name: car-db
-    region: oregon
-    databaseName: car
-    plan: free
-    ipAllowList: []
+      # Neon object storage. The endpoint and region are not secret; the
+      # two keys are, so they are pasted in rather than committed.
+      - key: AWS_ENDPOINT_URL_S3
+        value: https://br-autumn-firefly-b36b3g4q.storage.c-4.ap-southeast-1.aws.neon.tech
+      - key: AWS_REGION
+        value: ap-southeast-1
+      - key: S3_BUCKET
+        value: uploads
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false

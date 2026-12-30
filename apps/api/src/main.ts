@@ -2,10 +2,14 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
+// Named explicitly, or Request and Response resolve to the DOM types and
+// res.end does not exist.
+import type { NextFunction, Request, Response } from 'express';
 import * as path from 'path';
 import compression = require('compression');
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { contentTypeFor, StorageService } from './modules/configurator/storage/storage.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -14,19 +18,43 @@ async function bootstrap() {
   app.use(compression({ filter: (req, res) => /model\/gltf|json|octet-stream/.test(String(res.getHeader('Content-Type') || '')) || compression.filter(req, res) }));
   app.useBodyParser('json', { limit: '1mb' });
 
-  // Locally stored 3D models and images (swap StorageService for S3/CDN in production)
-  app.useStaticAssets(path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads')), {
-    prefix: '/uploads/',
-    maxAge: '7d',
-    immutable: true,
-    index: false,
-    dotfiles: 'deny',
-    setHeaders: (res) => {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-    },
-  });
+  // Uploaded models and images. On a host with no disk that survives a
+  // restart - Render, Fly, most containers - they come from the bucket
+  // instead, which is what StorageService wrote them to.
+  const storage = app.get(StorageService);
+  if (storage.usesBucket) {
+    app.use('/uploads', (req: Request, res: Response, next: NextFunction) => {
+      void (async () => {
+        try {
+          const key = storage.normaliseKey(decodeURIComponent(req.path));
+          const body = await storage.read(key);
+          res.setHeader('Content-Type', contentTypeFor(key));
+          res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.end(body);
+        } catch {
+          // A missing object is a 404 from the normal pipeline, not a 500.
+          next();
+        }
+      })();
+    });
+    console.log(`Uploads served from bucket '${storage.bucket}'`);
+  } else {
+    app.useStaticAssets(path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads')), {
+      prefix: '/uploads/',
+      maxAge: '7d',
+      immutable: true,
+      index: false,
+      dotfiles: 'deny',
+      setHeaders: (res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      },
+    });
+  }
 
   // Global prefix
   app.setGlobalPrefix('api');
@@ -97,7 +125,9 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 4000;
-  await app.listen(port);
+  // 0.0.0.0, not localhost: a container that binds only to the loopback
+  // interface fails its host health check from outside.
+  await app.listen(port, '0.0.0.0');
   console.log(`CAR API running on http://localhost:${port}`);
   console.log(`Swagger docs at http://localhost:${port}/api/docs`);
 }
