@@ -16,13 +16,17 @@ class BookingCarCard extends ConsumerWidget {
 
   /// Fixed width. A horizontal row cannot measure its children, so the
   /// width is stated once here and the row simply honours it.
-  static const double width = 162;
+  ///
+  /// 134 puts three cards across a 408dp phone with the third just
+  /// reaching the edge, which is the mockup's own arrangement: it sets a
+  /// card at 32% of the screen width.
+  static const double width = 134;
 
   /// Fixed height, sized to the content with no slack. The texts inside are
   /// Flexible so a raised text scale shrinks them rather than overflowing.
-  static const double extent = 208;
+  static const double extent = 152;
 
-  static const double _photoHeight = 86;
+  static const double _photoHeight = 68;
 
   final Car car;
   final VoidCallback onOpen;
@@ -57,8 +61,8 @@ class BookingCarCard extends ConsumerWidget {
                     ),
                     if (car.launchStatus != LaunchStatus.onSale)
                       Positioned(
-                        top: AppSpacing.s2,
-                        left: AppSpacing.s2,
+                        top: AppSpacing.s1,
+                        left: AppSpacing.s1,
                         child: _Badge(label: car.launchStatus.label),
                       ),
                     Positioned(
@@ -71,10 +75,10 @@ class BookingCarCard extends ConsumerWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s3,
                       AppSpacing.s2,
-                      AppSpacing.s2,
-                      AppSpacing.s2,
+                      AppSpacing.s1,
+                      AppSpacing.s1,
+                      AppSpacing.s1,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +86,7 @@ class BookingCarCard extends ConsumerWidget {
                         Flexible(
                           child: Text(
                             car.displayName,
-                            style: AppTypography.title.copyWith(fontSize: 14),
+                            style: AppTypography.title.copyWith(fontSize: 13),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -95,7 +99,7 @@ class BookingCarCard extends ConsumerWidget {
                             // carries it for every price on the screen.
                             PriceFormat.from(car.priceMinPaise),
                             style: AppTypography.priceM.copyWith(
-                              fontSize: 15,
+                              fontSize: 13,
                               color: AppColors.primary,
                             ),
                             maxLines: 1,
@@ -135,13 +139,14 @@ class _Rating extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          const Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
-          const SizedBox(width: 3),
+          const Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+          const SizedBox(width: 2),
           Flexible(
             child: Text(
               '${car.rating} ($count)',
               style: AppTypography.caption.copyWith(
                 color: AppColors.textSecondary,
+                fontSize: 11,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -166,18 +171,20 @@ class _OpenButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Material(
-        color: AppColors.primaryMuted,
+        // A pale disc with a dark arrow, as the mockup draws it, not a
+        // tinted lime one. Sampled at #B4C7B0; the arrow reads 10.47:1.
+        color: AppColors.arrowWell,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkResponse(
           onTap: onOpen,
-          radius: 20,
+          radius: 18,
           child: const Padding(
-            padding: EdgeInsets.all(6),
+            padding: EdgeInsets.all(4),
             child: Icon(
               Icons.arrow_forward_rounded,
-              size: 16,
-              color: AppColors.primary,
+              size: 15,
+              color: AppColors.onPrimary,
             ),
           ),
         ),
@@ -195,11 +202,13 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        // Pale green, not the full lime: the mockup keeps the lime for
+        // actions and prices so the badge does not compete with them.
+        color: AppColors.badgeFill,
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
           label,
           style: AppTypography.caption.copyWith(
@@ -225,10 +234,10 @@ class _SaveButton extends ConsumerWidget {
       toggled: saved,
       child: IconButton(
         onPressed: () => ref.read(savedCarsProvider.notifier).toggle(slug),
-        iconSize: 19,
+        iconSize: 17,
         padding: EdgeInsets.zero,
         visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
         tooltip: saved ? 'Remove from shortlist' : 'Add to shortlist',
         icon: Icon(
           saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,

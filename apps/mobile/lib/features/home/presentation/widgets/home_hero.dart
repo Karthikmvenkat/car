@@ -92,7 +92,7 @@ class _HomeHeroState extends State<HomeHero> {
     final height = AppBreakpoints.heroHeight(AppBreakpoints.of(context));
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.homeGutter),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: SizedBox(
@@ -111,7 +111,7 @@ class _HomeHeroState extends State<HomeHero> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: AppSpacing.s3,
+                bottom: AppSpacing.s2,
                 child: IgnorePointer(
                   child: _Dots(count: _slides.length, active: _index),
                 ),
@@ -158,16 +158,20 @@ class _Panel extends StatelessWidget {
             // Bottom padding clears the dots, which are drawn over the
             // panel rather than inside this column.
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s5,
               AppSpacing.s4,
-              AppSpacing.s5,
+              AppSpacing.s3,
+              AppSpacing.s4,
               AppSpacing.s6,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(
+                // Held to just over half the card so the headline breaks
+                // into three lines and the car keeps the right-hand side,
+                // as the mockup has it.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 152),
                   child: Text.rich(
                     TextSpan(
                       children: [
@@ -180,28 +184,27 @@ class _Panel extends StatelessWidget {
                     ),
                     style: AppTypography.h1.copyWith(
                       color: AppColors.textOnDark,
-                      height: 1.15,
+                      fontSize: 25,
+                      height: 1.16,
                     ),
                     semanticsLabel: '${slide.lead} ${slide.highlight}',
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s2),
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: Text(
-                      slide.body,
-                      style: AppTypography.bodyM.copyWith(
-                        color: AppColors.textOnDarkMuted,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text(
+                    slide.body,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.textOnDarkMuted,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s4),
+                const SizedBox(height: AppSpacing.s3),
                 _Cta(label: slide.cta, route: slide.route),
               ],
             ),
@@ -230,8 +233,8 @@ class _Cta extends StatelessWidget {
         foregroundColor: AppColors.onPrimary,
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s5,
-          vertical: AppSpacing.s3,
+          horizontal: AppSpacing.s4,
+          vertical: AppSpacing.s2,
         ),
         textStyle: AppTypography.label,
       ),

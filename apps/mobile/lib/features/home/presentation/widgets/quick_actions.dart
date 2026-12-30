@@ -15,12 +15,12 @@ class QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 62,
+      height: 50,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.homeGutter),
         itemCount: actions.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s3),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s2),
         itemBuilder: (context, i) => _Pill(action: actions[i]),
       ),
     );
@@ -64,23 +64,27 @@ class _Pill extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4,
-              vertical: AppSpacing.s2,
+              horizontal: AppSpacing.s3,
+              vertical: AppSpacing.s1,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(action.icon, size: 26, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.s3),
+                Icon(action.icon, size: 21, color: AppColors.primary),
+                const SizedBox(width: AppSpacing.s2),
                 ConstrainedBox(
                   // Two words stack; one long word still gets a line of its
                   // own rather than squeezing the icon.
-                  constraints: const BoxConstraints(maxWidth: 76),
+                  // Keeps a pill near 100dp, so four of them read across a
+                  // phone with the last showing its edge - the mockup's own
+                  // arrangement, and the only honest sign the row scrolls.
+                  constraints: const BoxConstraints(maxWidth: 50),
                   child: Text(
                     action.label,
                     style: AppTypography.label.copyWith(
                       color: AppColors.textPrimary,
-                      height: 1.2,
+                      fontSize: 11,
+                      height: 1.15,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

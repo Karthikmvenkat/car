@@ -209,7 +209,10 @@ class _BarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = selected ? AppColors.onPrimary : AppColors.textSecondary;
+    // White on the selected block, not the near-black used on lime: the
+    // block is a mid green (6.58:1 with white), which is what the mockup
+    // sets. Lime with white would be 1.3:1.
+    final colour = selected ? AppColors.textOnDark : AppColors.textSecondary;
 
     return Semantics(
       button: true,
@@ -224,7 +227,7 @@ class _BarItem extends StatelessWidget {
           curve: AppMotion.baseCurve,
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
+            color: selected ? AppColors.navSelected : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Column(

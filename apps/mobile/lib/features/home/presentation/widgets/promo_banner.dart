@@ -34,7 +34,7 @@ class PromoBanner extends StatelessWidget {
     final image = this.image;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.homeGutter),
       child: Material(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         clipBehavior: Clip.antiAlias,
@@ -51,7 +51,7 @@ class PromoBanner extends StatelessWidget {
           // content also means a raised text scale grows the banner
           // instead of clipping it.
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 150),
+            constraints: const BoxConstraints(minHeight: 112),
             child: Stack(
               children: [
                 if (image != null)
@@ -80,7 +80,7 @@ class PromoBanner extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s4),
+                  padding: const EdgeInsets.all(AppSpacing.s3),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -97,13 +97,14 @@ class PromoBanner extends StatelessWidget {
                         ),
                         style: AppTypography.h2.copyWith(
                           color: AppColors.textOnDark,
+                          fontSize: 19,
                           height: 1.15,
                         ),
                         semanticsLabel: '$lead $highlight',
                       ),
                       const SizedBox(height: AppSpacing.s1),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 190),
+                        constraints: const BoxConstraints(maxWidth: 170),
                         child: Text(
                           body,
                           style: AppTypography.caption.copyWith(
@@ -111,7 +112,7 @@ class PromoBanner extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.s3),
+                      const SizedBox(height: AppSpacing.s2),
                       // Not a button: the whole banner is the tap target,
                       // and a real button inside it would give the same
                       // destination two names in the semantics tree.
@@ -123,8 +124,8 @@ class PromoBanner extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.s4,
-                              vertical: AppSpacing.s2,
+                              horizontal: AppSpacing.s3,
+                              vertical: 6,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,

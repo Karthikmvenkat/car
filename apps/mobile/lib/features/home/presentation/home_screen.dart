@@ -77,6 +77,12 @@ class HomeScreen extends ConsumerWidget {
                 title: 'Popular Cars',
                 actionLabel: 'View All',
                 onAction: () => exploreBy((n) => n.setSort(CarSort.popularity)),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.homeGutter,
+                  AppSpacing.s5,
+                  AppSpacing.homeGutter,
+                  AppSpacing.s2,
+                ),
               ),
               _CarRow(cars: popular.take(8).toList()),
               const Gap(AppSpacing.s6),
@@ -91,7 +97,15 @@ class HomeScreen extends ConsumerWidget {
                 // No View All: the row already holds every car that is
                 // new or upcoming, and Explore has no sort that expresses
                 // launch status, so the link would land somewhere else.
-                const SectionHeader(title: 'New & Upcoming'),
+                const SectionHeader(
+                  title: 'New & Upcoming',
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.homeGutter,
+                    AppSpacing.s5,
+                    AppSpacing.homeGutter,
+                    AppSpacing.s2,
+                  ),
+                ),
                 _CarRow(cars: fresh),
               ],
               const Gap(AppSpacing.s6),
@@ -129,9 +143,9 @@ class _CarRow extends StatelessWidget {
       height: BookingCarCard.extent,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.homeGutter),
         itemCount: cars.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s3),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s2),
         itemBuilder: (context, i) => BookingCarCard(
           car: cars[i],
           onOpen: () => context.push(Routes.carDetails(cars[i].slug)),
@@ -149,7 +163,7 @@ class _PriceDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.homeGutter),
       child: Text(
         'Prices are ex-showroom, indicative, and vary by city and variant. '
         'The dealer confirms the on-road price.',

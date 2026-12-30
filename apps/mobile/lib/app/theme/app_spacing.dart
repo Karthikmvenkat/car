@@ -18,6 +18,11 @@ abstract final class AppSpacing {
   /// Left/right gutter on every screen.
   static const double screenPaddingH = s4;
 
+  /// Home's own gutter. The mockup sets its cards about 1.8% of the width
+  /// in from each edge, which is tighter than the 16 the rest of the app
+  /// uses, and that tightness is a large part of how the screen reads.
+  static const double homeGutter = s3;
+
   /// Between major sections.
   static const double sectionGap = s7;
 

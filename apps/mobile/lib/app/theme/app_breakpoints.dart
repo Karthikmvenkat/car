@@ -97,9 +97,9 @@ abstract final class AppBreakpoints {
   /// on top. It has to hold a two-line headline, a row of ticks and a
   /// button, which is why it is deeper than a plain banner.
   static double heroHeight(ScreenSize size) => switch (size) {
-    ScreenSize.compact => 246,
-    ScreenSize.medium => 272,
-    ScreenSize.expanded => 300,
+    ScreenSize.compact => 212,
+    ScreenSize.medium => 238,
+    ScreenSize.expanded => 264,
   };
 
   /// Car-details gallery height.
