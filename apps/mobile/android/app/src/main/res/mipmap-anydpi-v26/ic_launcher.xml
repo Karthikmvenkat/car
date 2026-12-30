@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 and up masks the icon itself, so the artwork is handed over
+     as a flat background and a transparent foreground. The foreground keeps
+     the slashes inside the safe zone, because the launcher is free to crop
+     this to a circle, a squircle or a rounded square. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
