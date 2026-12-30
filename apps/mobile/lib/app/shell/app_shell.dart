@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/router/nav_destination.dart';
+import 'package:primedrive4u/app/shell/app_drawer.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
 import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
@@ -57,6 +58,10 @@ class _BottomBarScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // The drawer belongs to the shell, not to Home. On Home's own
+      // Scaffold it would have stopped at the bottom bar; here it covers
+      // the screen, which is what a navigation drawer is.
+      drawer: const AppDrawer(),
       body: navigationShell,
       bottomNavigationBar: AppBottomBar(
         currentIndex: navigationShell.currentIndex,
@@ -80,6 +85,7 @@ class _RailScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const AppDrawer(),
       body: Row(
         children: [
           SafeArea(

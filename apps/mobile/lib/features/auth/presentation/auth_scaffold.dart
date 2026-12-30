@@ -30,6 +30,33 @@ class AuthScaffold extends StatelessWidget {
                 AppSpacing.s8,
               ),
               children: [
+                // The app icon. These screens are reached from a drawer
+                // or a card and replace the whole screen, so without it
+                // the reader is asked for a password by a page carrying
+                // no sign of which app is asking.
+                //
+                // Align, because a ListView hands its children a tight
+                // width: without it the 64 is ignored and the icon is
+                // stretched across the screen as a band.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    label: 'PrimeDrive4U',
+                    excludeSemantics: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      child: Image.asset(
+                        'assets/brand/apple-touch-icon.png',
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, _, _) =>
+                            const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s4),
                 Text(title, style: AppTypography.h1),
                 const SizedBox(height: AppSpacing.s2),
                 Text(
@@ -50,7 +77,12 @@ class AuthScaffold extends StatelessWidget {
 }
 
 /// Labelled field with the form metrics from doc 04 section 6.2.
-class AuthField extends StatelessWidget {
+/// A labelled form field.
+///
+/// An obscured one gets a reveal button. Typing a password blind on a
+/// phone keyboard, with no way to check it, is how people end up locked
+/// out of an account they typed correctly the first time.
+class AuthField extends StatefulWidget {
   const AuthField({
     required this.label,
     required this.hint,
@@ -73,23 +105,45 @@ class AuthField extends StatelessWidget {
   final Iterable<String>? autofillHints;
 
   @override
+  State<AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<AuthField> {
+  bool _revealed = false;
+
+  @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTypography.label),
+          Text(widget.label, style: AppTypography.label),
           const SizedBox(height: AppSpacing.s2),
           TextFormField(
-            controller: controller,
-            obscureText: obscure,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            validator: validator,
-            autofillHints: autofillHints,
+            controller: widget.controller,
+            obscureText: widget.obscure && !_revealed,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            validator: widget.validator,
+            autofillHints: widget.autofillHints,
             style: AppTypography.bodyM,
-            decoration: InputDecoration(hintText: hint),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              suffixIcon: widget.obscure
+                  ? IconButton(
+                      onPressed: () => setState(() => _revealed = !_revealed),
+                      tooltip: _revealed ? 'Hide password' : 'Show password',
+                      icon: Icon(
+                        _revealed
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ],
       ),

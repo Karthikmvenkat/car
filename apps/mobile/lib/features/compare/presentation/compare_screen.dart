@@ -44,7 +44,9 @@ class CompareScreen extends ConsumerWidget {
               )
             : _Matrix(cars: cars),
       ),
-      floatingActionButton: cars.isEmpty
+      // Hidden once the tray is full. At four it could do nothing, and it
+      // sat over the table hiding a row of figures to say so.
+      floatingActionButton: cars.isEmpty || cars.length >= 4
           ? null
           : FloatingActionButton.extended(
               onPressed: () => context.push(Routes.comparePickerFull),
@@ -105,20 +107,30 @@ class _Matrix extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = _keyPlan();
-    const labelWidth = 128.0;
-    final colWidth = AppBreakpoints.of(context).isCompact ? 136.0 : 168.0;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: SizedBox(
-        width: labelWidth + colWidth * cars.length,
-        child: ListView(
+    // The table divides the width it is given rather than claiming a fixed
+    // one per car and scrolling sideways. Sideways scrolling took the spec
+    // labels off the screen with the cars, so a reader comparing four cars
+    // could see the figures or see what they were figures for, never both.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final total = constraints.maxWidth;
+        // The label column gives up width as cars are added, down to a
+        // floor: below about 76 the longer labels stop fitting two lines.
+        final labelWidth = (total * 0.3).clamp(76.0, 132.0);
+        final colWidth = (total - labelWidth) / cars.length;
+        // Four cars on a small phone leaves each column near 70. The type
+        // steps down there rather than ellipsising every figure.
+        final dense = colWidth < 96;
+
+        return ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [
             _HeaderRow(
               cars: cars,
               labelWidth: labelWidth,
               colWidth: colWidth,
+              dense: dense,
               onRemove: (slug) =>
                   ref.read(compareProvider.notifier).remove(slug),
             ),
@@ -141,11 +153,12 @@ class _Matrix extends ConsumerWidget {
                   winners: _winners(key),
                   labelWidth: labelWidth,
                   colWidth: colWidth,
+                  dense: dense,
                 ),
             ],
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -163,12 +176,14 @@ class _HeaderRow extends StatelessWidget {
     required this.cars,
     required this.labelWidth,
     required this.colWidth,
+    required this.dense,
     required this.onRemove,
   });
 
   final List<Car> cars;
   final double labelWidth;
   final double colWidth;
+  final bool dense;
   final ValueChanged<String> onRemove;
 
   @override
@@ -186,7 +201,7 @@ class _HeaderRow extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      CarPhoto(car: car, height: 64),
+                      CarPhoto(car: car, height: dense ? 46 : 64),
                       Positioned(
                         top: 0,
                         right: 0,
@@ -221,7 +236,12 @@ class _HeaderRow extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s2),
                   Text(
                     car.displayName,
-                    style: AppTypography.label,
+                    style: dense
+                        ? AppTypography.label.copyWith(
+                            fontSize: 11,
+                            height: 1.2,
+                          )
+                        : AppTypography.label,
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -229,9 +249,11 @@ class _HeaderRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     PriceFormat.from(car.priceMinPaise),
+                    textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
+                      fontSize: dense ? 10 : null,
                     ),
                   ),
                 ],
@@ -252,6 +274,7 @@ class _SpecRowView extends StatelessWidget {
     required this.winners,
     required this.labelWidth,
     required this.colWidth,
+    required this.dense,
   });
 
   final List<Car> cars;
@@ -261,6 +284,7 @@ class _SpecRowView extends StatelessWidget {
   final Set<int> winners;
   final double labelWidth;
   final double colWidth;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -274,14 +298,16 @@ class _SpecRowView extends StatelessWidget {
           SizedBox(
             width: labelWidth,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s3,
+              padding: EdgeInsets.symmetric(
+                horizontal: dense ? AppSpacing.s2 : AppSpacing.s3,
                 vertical: AppSpacing.s2,
               ),
               child: Text(
                 label,
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
+                  fontSize: dense ? 11 : null,
+                  height: 1.25,
                 ),
               ),
             ),
@@ -291,8 +317,8 @@ class _SpecRowView extends StatelessWidget {
               width: colWidth,
               child: Container(
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s2,
+                padding: EdgeInsets.symmetric(
+                  horizontal: dense ? 4 : AppSpacing.s2,
                   vertical: AppSpacing.s2,
                 ),
                 color: winners.contains(i)
@@ -311,6 +337,12 @@ class _SpecRowView extends StatelessWidget {
                         color: winners.contains(i)
                             ? AppColors.primary
                             : AppColors.textPrimary,
+                        // 11 rather than 12: at four cars a column is near
+                        // 70 wide, and "Permanent" at 12 does not fit one,
+                        // so Flutter broke the word itself rather than at
+                        // the space.
+                        fontSize: dense ? 11 : null,
+                        height: 1.25,
                       ),
                     );
                   },

@@ -30,12 +30,15 @@ class AppDrawer extends StatelessWidget {
                 children: [
                   // The logo artwork already carries the tagline, so there
                   // is no separate line of text under it.
+                  // The -light file is the white wordmark, for a dark
+                  // ground. The drawer kept the -dark one from when the
+                  // app was light-themed, and it read as black on black.
                   Semantics(
                     header: true,
                     label: 'PrimeDrive4U, your automotive partner',
                     excludeSemantics: true,
                     child: Image.asset(
-                      'assets/brand/primedrive-logo-dark.png',
+                      'assets/brand/primedrive-logo-light.png',
                       height: 34,
                       fit: BoxFit.contain,
                       alignment: Alignment.centerLeft,
