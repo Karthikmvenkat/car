@@ -21,10 +21,14 @@ class BookingCarCard extends StatelessWidget {
   });
 
   /// The height the grid must give a card for its content to fit.
-  static const double extent = 266;
+  ///
+  /// Sized to the content with no slack to spare: photo 88, the two lines
+  /// of text, and a 34dp button. The texts below are Flexible so that a
+  /// raised text scale shrinks them rather than overflowing the cell.
+  static const double extent = 214;
 
   /// How wide a card may get before the grid adds another column.
-  static const double maxWidth = 230;
+  static const double maxWidth = 200;
 
   final Car car;
   final VoidCallback onTap;
@@ -53,7 +57,7 @@ class BookingCarCard extends StatelessWidget {
                 children: [
                   CarPhoto(
                     car: car,
-                    height: 104,
+                    height: 88,
                     showGlow: false,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
@@ -90,40 +94,43 @@ class BookingCarCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.s2),
-              Text(
-                car.displayName,
-                style: AppTypography.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text.rich(
-                TextSpan(
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                  children: [
-                    const TextSpan(text: 'From '),
-                    TextSpan(
-                      text: PriceFormat.lakh(car.priceMinPaise),
-                      style: AppTypography.priceM.copyWith(
-                        fontSize: 15,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    // The asterisk carries the ex-showroom qualifier that
-                    // doc 01 section 10 requires wherever a price appears;
-                    // the note at the foot of Home spells it out.
-                    const TextSpan(text: '*'),
-                  ],
+              Flexible(
+                child: Text(
+                  car.displayName,
+                  style: AppTypography.title.copyWith(fontSize: 15),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              ),
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                    children: [
+                      const TextSpan(text: 'From '),
+                      TextSpan(
+                        text: PriceFormat.lakh(car.priceMinPaise),
+                        style: AppTypography.priceM.copyWith(
+                          fontSize: 15,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      // The asterisk carries the ex-showroom qualifier that
+                      // doc 01 section 10 requires wherever a price appears;
+                      // the note at the foot of Home spells it out.
+                      const TextSpan(text: '*'),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               const Spacer(),
               SizedBox(
                 width: double.infinity,
-                height: 38,
+                height: 34,
                 child: FilledButton(
                   onPressed: onBook,
                   style: FilledButton.styleFrom(
