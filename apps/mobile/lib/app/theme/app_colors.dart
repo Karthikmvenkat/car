@@ -95,9 +95,11 @@ abstract final class AppColors {
   static const Color imageScrim = Color(0x66000000);
   static const Color shimmerBase = surfaceAlt;
 
-  /// A light sheen over [shimmerBase]. White on a light page would be
-  /// invisible, so this is a dark sheen.
-  static const Color shimmerHighlight = Color(0x0D151B17);
+  /// The band that sweeps across [shimmerBase]. The site's own
+  /// --color-primary-sand: lighter than the base, and opaque, because a
+  /// translucent highlight in a ShaderMask dims the placeholder instead of
+  /// lighting it.
+  static const Color shimmerHighlight = Color(0xFFF7FBF4);
 
   /// Legibility gradient for white text over car photography, as the site's
   /// hero does it: dark green at the foot, clear at the top.

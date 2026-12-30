@@ -34,56 +34,59 @@ class SavedScreen extends ConsumerWidget {
                   actionLabel: 'Explore cars',
                   onAction: () => context.go(Routes.explore),
                 )
-              : ListView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    gutter,
-                    AppSpacing.s4,
-                    gutter,
-                    AppSpacing.s8,
-                  ),
-                  itemCount: cars.length,
-                  itemBuilder: (context, i) {
-                    final car = cars[i];
-                    return Dismissible(
-                      key: ValueKey(car.slug),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        margin: const EdgeInsets.only(bottom: AppSpacing.s3),
-                        padding: const EdgeInsets.only(right: AppSpacing.s5),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentText.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        child: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: AppColors.accentText,
-                        ),
-                      ),
-                      onDismissed: (_) {
-                        ref.read(savedCarsProvider.notifier).toggle(car.slug);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${car.displayName} removed'),
-                            action: SnackBarAction(
-                              label: 'Undo',
-                              onPressed: () => ref
-                                  .read(savedCarsProvider.notifier)
-                                  .toggle(car.slug),
-                            ),
+              : AppRefresh(
+                  child: ListView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      AppSpacing.s4,
+                      gutter,
+                      AppSpacing.s8,
+                    ),
+                    itemCount: cars.length,
+                    itemBuilder: (context, i) {
+                      final car = cars[i];
+                      return Dismissible(
+                        key: ValueKey(car.slug),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          margin: const EdgeInsets.only(bottom: AppSpacing.s3),
+                          padding: const EdgeInsets.only(right: AppSpacing.s5),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentText.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
-                        );
-                      },
-                      child: CarListRow(
-                        car: car,
-                        isSaved: true,
-                        onSaveToggle: () => ref
-                            .read(savedCarsProvider.notifier)
-                            .toggle(car.slug),
-                        onTap: () => context.push(Routes.carDetails(car.slug)),
-                      ),
-                    );
-                  },
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: AppColors.accentText,
+                          ),
+                        ),
+                        onDismissed: (_) {
+                          ref.read(savedCarsProvider.notifier).toggle(car.slug);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${car.displayName} removed'),
+                              action: SnackBarAction(
+                                label: 'Undo',
+                                onPressed: () => ref
+                                    .read(savedCarsProvider.notifier)
+                                    .toggle(car.slug),
+                              ),
+                            ),
+                          );
+                        },
+                        child: CarListRow(
+                          car: car,
+                          isSaved: true,
+                          onSaveToggle: () => ref
+                              .read(savedCarsProvider.notifier)
+                              .toggle(car.slug),
+                          onTap: () =>
+                              context.push(Routes.carDetails(car.slug)),
+                        ),
+                      );
+                    },
+                  ),
                 ),
         ),
       ),

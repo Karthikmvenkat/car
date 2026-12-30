@@ -5,6 +5,7 @@ import 'package:primedrive4u/app/router/routes.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
 import 'package:primedrive4u/core/format/price_format.dart';
+import 'package:primedrive4u/core/haptics/app_haptics.dart';
 import 'package:primedrive4u/core/state/catalog_providers.dart';
 import 'package:primedrive4u/core/widgets/widgets.dart';
 
@@ -277,7 +278,12 @@ class _EnquiryBar extends StatelessWidget {
               child: SizedBox(
                 height: AppSizes.buttonForm,
                 child: FilledButton(
-                  onPressed: () => context.push(Routes.contact),
+                  onPressed: () {
+                    // Sending an enquiry is a commitment, so it is the one
+                    // button on this screen with a weightier haptic.
+                    AppHaptics.commit();
+                    context.push(Routes.contact);
+                  },
                   child: const Text('Request a quote'),
                 ),
               ),

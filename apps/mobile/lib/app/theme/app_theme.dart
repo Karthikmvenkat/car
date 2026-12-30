@@ -70,12 +70,19 @@ abstract final class AppTheme {
   }
 
   /// Dark status-bar icons on the light canvas.
+  ///
+  /// Both bars are transparent because main() puts the app edge to edge;
+  /// a coloured navigation bar would paint a strip over the content the
+  /// app is drawing behind it. Contrast enforcement is off for the same
+  /// reason - Android would otherwise add its own scrim back.
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.bg,
+    systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+    systemStatusBarContrastEnforced: false,
   );
 
   static const TextTheme _textTheme = TextTheme(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
 import 'package:primedrive4u/core/catalog/sample_catalog.dart';
+import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
 /// The catalogue.
 ///
@@ -20,7 +21,11 @@ final carBySlugProvider = Provider.family<Car, String>(
 class SavedCarsNotifier extends StateNotifier<Set<String>> {
   SavedCarsNotifier() : super(const {});
 
+  /// The haptic lives here rather than at the call sites. Five screens
+  /// can save a car; all five must feel identical, and one of them is a
+  /// swipe rather than a tap.
   void toggle(String slug) {
+    AppHaptics.toggle();
     state = state.contains(slug)
         ? ({...state}..remove(slug))
         : {...state, slug};
@@ -45,12 +50,21 @@ class CompareNotifier extends StateNotifier<List<String>> {
   /// Returns false when the tray is already full.
   bool add(String slug) {
     if (state.contains(slug)) return true;
-    if (state.length >= maxSlots) return false;
+    if (state.length >= maxSlots) {
+      // Refusal has its own feel, so a full tray reads as "no" before the
+      // snackbar is read.
+      AppHaptics.refuse();
+      return false;
+    }
+    AppHaptics.toggle();
     state = [...state, slug];
     return true;
   }
 
-  void remove(String slug) => state = state.where((s) => s != slug).toList();
+  void remove(String slug) {
+    AppHaptics.toggle();
+    state = state.where((s) => s != slug).toList();
+  }
 
   bool toggle(String slug) {
     if (state.contains(slug)) {
@@ -60,7 +74,10 @@ class CompareNotifier extends StateNotifier<List<String>> {
     return add(slug);
   }
 
-  void clear() => state = const [];
+  void clear() {
+    AppHaptics.toggle();
+    state = const [];
+  }
 
   bool get isFull => state.length >= maxSlots;
 }

@@ -176,10 +176,12 @@ class _ResultList extends ConsumerWidget {
     // at some width. A list lets each row take the height it needs, and the
     // width is already capped by ResponsiveBody.wide, so rows stay readable
     // on a tablet rather than running edge to edge.
-    return ListView.builder(
-      padding: padding,
-      itemCount: cars.length,
-      itemBuilder: (context, i) => rowFor(cars[i]),
+    return AppRefresh(
+      child: ListView.builder(
+        padding: padding,
+        itemCount: cars.length,
+        itemBuilder: (context, i) => rowFor(cars[i]),
+      ),
     );
   }
 }

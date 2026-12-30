@@ -59,30 +59,32 @@ class CarListRow extends StatelessWidget {
                           ),
                         ),
                         if (onSaveToggle != null)
-                          GestureDetector(
-                            onTap: onSaveToggle,
-                            behavior: HitTestBehavior.opaque,
-                            child: Semantics(
-                              button: true,
-                              toggled: isSaved,
-                              label: isSaved
-                                  ? 'Remove ${car.displayName} from saved'
-                                  : 'Save ${car.displayName}',
-                              excludeSemantics: true,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  left: AppSpacing.s2,
-                                  bottom: AppSpacing.s2,
-                                ),
-                                child: Icon(
-                                  isSaved
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  size: 20,
-                                  color: isSaved
-                                      ? AppColors.accentText
-                                      : AppColors.textTertiary,
-                                ),
+                          // An IconButton, not a bare GestureDetector: this
+                          // used to be the one control in the row that did
+                          // not ripple, and its target was 28dp against the
+                          // 48dp the rest of the app keeps to.
+                          Semantics(
+                            toggled: isSaved,
+                            label: isSaved
+                                ? 'Remove ${car.displayName} from saved'
+                                : 'Save ${car.displayName}',
+                            excludeSemantics: true,
+                            child: IconButton(
+                              onPressed: onSaveToggle,
+                              iconSize: 20,
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 40,
+                              ),
+                              icon: Icon(
+                                isSaved
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                color: isSaved
+                                    ? AppColors.accentText
+                                    : AppColors.textTertiary,
                               ),
                             ),
                           ),

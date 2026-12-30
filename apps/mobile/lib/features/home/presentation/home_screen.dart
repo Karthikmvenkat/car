@@ -46,55 +46,57 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ResponsiveBody(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  gutter,
-                  AppSpacing.s3,
-                  gutter,
-                  AppSpacing.s1,
+          child: AppRefresh(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    AppSpacing.s3,
+                    gutter,
+                    AppSpacing.s1,
+                  ),
+                  child: AppSearchField(
+                    readOnly: true,
+                    onTap: () => context.go(Routes.explore),
+                  ),
                 ),
-                child: AppSearchField(
-                  readOnly: true,
-                  onTap: () => context.go(Routes.explore),
-                ),
-              ),
-              const HomeHero(),
-              const SizedBox(height: AppSpacing.s4),
-              const QuickActions(),
-              SectionHeader(
-                title: 'Popular Cars',
-                actionLabel: 'View All',
-                onAction: () {
-                  ref.read(carFiltersProvider.notifier)
-                    ..clearAll()
-                    ..setSort(CarSort.popularity);
-                  context.go(Routes.explore);
-                },
-              ),
-              CarCarousel(cars: popular.take(8).toList()),
-              if (newLaunches.isNotEmpty) ...[
+                const HomeHero(),
+                const SizedBox(height: AppSpacing.s4),
+                const QuickActions(),
                 SectionHeader(
-                  title: 'New & Upcoming',
+                  title: 'Popular Cars',
                   actionLabel: 'View All',
-                  onAction: () => context.go(Routes.explore),
+                  onAction: () {
+                    ref.read(carFiltersProvider.notifier)
+                      ..clearAll()
+                      ..setSort(CarSort.popularity);
+                    context.go(Routes.explore);
+                  },
                 ),
-                CarCarousel(cars: newLaunches),
+                CarCarousel(cars: popular.take(8).toList()),
+                if (newLaunches.isNotEmpty) ...[
+                  SectionHeader(
+                    title: 'New & Upcoming',
+                    actionLabel: 'View All',
+                    onAction: () => context.go(Routes.explore),
+                  ),
+                  CarCarousel(cars: newLaunches),
+                ],
+                SectionHeader(
+                  title: 'EV & Hybrid',
+                  actionLabel: 'View All',
+                  onAction: () => context.push(Routes.evHybrid),
+                ),
+                CarCarousel(cars: electrified),
+                const SizedBox(height: AppSpacing.s4),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gutter),
+                  child: const _PriceDisclaimer(),
+                ),
               ],
-              SectionHeader(
-                title: 'EV & Hybrid',
-                actionLabel: 'View All',
-                onAction: () => context.push(Routes.evHybrid),
-              ),
-              CarCarousel(cars: electrified),
-              const SizedBox(height: AppSpacing.s4),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: gutter),
-                child: const _PriceDisclaimer(),
-              ),
-            ],
+            ),
           ),
         ),
       ),

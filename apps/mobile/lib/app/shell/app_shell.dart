@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/router/nav_destination.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
+import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
 /// Adaptive navigation shell.
 ///
@@ -17,6 +18,7 @@ class AppShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   void _onDestinationSelected(int index) {
+    AppHaptics.selection();
     // Tapping the active destination pops that branch to its root.
     navigationShell.goBranch(
       index,

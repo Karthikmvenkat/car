@@ -190,22 +190,27 @@ class _HeaderRow extends StatelessWidget {
                       Positioned(
                         top: 0,
                         right: 0,
-                        child: GestureDetector(
-                          onTap: () => onRemove(car.slug),
+                        // Material + InkResponse rather than a bare
+                        // GestureDetector, so the chip ripples inside its
+                        // own circle when tapped.
+                        child: Material(
+                          color: AppColors.imageScrim,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
                           child: Semantics(
                             button: true,
                             label: 'Remove ${car.displayName}',
                             excludeSemantics: true,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: AppColors.imageScrim,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.close_rounded,
-                                size: 13,
-                                color: Colors.white,
+                            child: InkResponse(
+                              onTap: () => onRemove(car.slug),
+                              radius: 18,
+                              child: const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),

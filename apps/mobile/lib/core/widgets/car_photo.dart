@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
+import 'package:primedrive4u/core/widgets/shimmer.dart';
 
 /// A car photograph, with the painted stand-in as its fallback.
 ///
@@ -65,9 +66,13 @@ class CarPhoto extends StatelessWidget {
                       child: child,
                     );
                   },
+                  // A shimmer while the bytes are in flight, the painted
+                  // silhouette when there will never be a photograph. The
+                  // two mean different things and must not look alike: one
+                  // says wait, the other says there is none.
                   loadingBuilder: (context, child, progress) => progress == null
                       ? child
-                      : _Placeholder(car: car, showGlow: showGlow),
+                      : const Shimmer(child: SkeletonBox()),
                   errorBuilder: (context, _, _) =>
                       _Placeholder(car: car, showGlow: showGlow),
                 ),

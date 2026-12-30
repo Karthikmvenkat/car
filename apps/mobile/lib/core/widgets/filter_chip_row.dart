@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
+import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
 /// Selectable pill, per doc 04 section 6.7.
 class AppFilterChip extends StatelessWidget {
@@ -28,7 +29,12 @@ class AppFilterChip extends StatelessWidget {
         color: selected ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.full),
         child: InkWell(
-          onTap: onTap,
+          // Every chip in the app ticks, because every chip goes through
+          // this one widget.
+          onTap: () {
+            AppHaptics.selection();
+            onTap();
+          },
           borderRadius: BorderRadius.circular(AppRadius.full),
           child: Container(
             height: AppSizes.filterChip,
