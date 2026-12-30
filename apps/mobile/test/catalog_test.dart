@@ -6,6 +6,13 @@ import 'package:primedrive4u/core/state/catalog_providers.dart';
 import 'package:primedrive4u/core/state/filter_state.dart';
 
 void main() {
+  // SavedCarsNotifier and CompareNotifier fire a haptic when they change,
+  // which goes out over a platform channel. These are plain unit tests, so
+  // without a binding ServicesBinding.instance is null and every one of
+  // them throws before it reaches its assertion. The binding makes the
+  // channel a no-op rather than an error.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('sample catalogue', () {
     test('every slug is unique', () {
       final slugs = SampleCatalog.cars.map((c) => c.slug).toList();
