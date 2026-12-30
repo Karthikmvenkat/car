@@ -96,10 +96,17 @@ abstract final class AppBreakpoints {
   /// The band itself, not counting the status bar inset the hero adds
   /// on top. It has to hold a two-line headline, a row of ticks and a
   /// button, which is why it is deeper than a plain banner.
+  /// Hero card height.
+  ///
+  /// The hero is a PageView, so it has to be given a height; its text then
+  /// wraps differently at each width, and at 390 the three-line headline,
+  /// the body and the button came to 15 more than 212 allowed. These are
+  /// sized to the worst wrap the maxLines caps permit, which is why they
+  /// are larger than the mockup's own 37% of the screen width.
   static double heroHeight(ScreenSize size) => switch (size) {
-    ScreenSize.compact => 212,
-    ScreenSize.medium => 238,
-    ScreenSize.expanded => 264,
+    ScreenSize.compact => 236,
+    ScreenSize.medium => 262,
+    ScreenSize.expanded => 288,
   };
 
   /// Car-details gallery height.

@@ -75,15 +75,25 @@ void main() {
       );
     });
 
-    test('error passes AA; accent is decorative only and does not', () {
+    test('error copy is the lightened red, not the brand one', () {
       expect(
         contrastRatio(AppColors.error, AppColors.bg),
         greaterThanOrEqualTo(4.5),
       );
-      // Guards the rule in doc 04: accent must never be used for body
-      // text. It measures 4.64:1 on the canvas but only 3.92:1 on a card,
-      // which is where it would actually appear.
-      expect(contrastRatio(AppColors.accent, AppColors.surface), lessThan(4.5));
+      expect(
+        contrastRatio(AppColors.accentText, AppColors.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      // Doc 04 keeps the brand red for decoration and gives text its own
+      // lightened one. This used to be guarded by asserting the brand red
+      // failed AA on a card. It no longer does: the measured palette put
+      // the card at #0C1515, which lifted it from 3.92:1 to 4.59:1. So the
+      // guard is now that the text red is the clearly more legible of the
+      // two, which is the reason the pair exists.
+      expect(
+        contrastRatio(AppColors.accentText, AppColors.surface),
+        greaterThan(contrastRatio(AppColors.accent, AppColors.surface) + 1),
+      );
     });
   });
 
