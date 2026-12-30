@@ -138,8 +138,22 @@ jobs:
 
       - run: flutter pub get
 
+      # The API the debug APK talks to, overriding the config file. It
+      # lives in a repository variable so a machine-specific address - a
+      # laptop on someone's Wi-Fi, say - never lands in the repository.
+      # Unset, the APK uses whatever staging.json names.
       - name: Build debug APK
-        run: flutter build apk --debug --dart-define-from-file=config/staging.json
+        env:
+          API_BASE_URL: ${{ vars.MOBILE_API_BASE_URL }}
+        run: |
+          if [ -n "$API_BASE_URL" ]; then
+            echo "API base: $API_BASE_URL" >> "$GITHUB_STEP_SUMMARY"
+            flutter build apk --debug \
+              --dart-define-from-file=config/staging.json \
+              --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            flutter build apk --debug --dart-define-from-file=config/staging.json
+          fi
 
       - name: Report APK size
         run: |

@@ -4,4 +4,11 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Debug builds only. Android has blocked plain HTTP since API 28, and
+         a development API is reached over it: http://<laptop>:4000 on the
+         same Wi-Fi, or http://10.0.2.2:4000 from the emulator. Release
+         builds do not merge this file, so the shipped app still refuses
+         cleartext. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
