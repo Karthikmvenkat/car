@@ -1,112 +1,107 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colour tokens, taken from the live site at primedrive4u.com.
+/// Colour tokens.
 ///
-/// The hexes below are the site's own CSS custom properties, read from
-/// `:root` on 2026-12-30, plus the two logo colours sampled from
-/// `/branding/primedrive-icon.svg`:
+/// The app is dark, as the approved mockup draws it: a near-black canvas
+/// with a green cast, cards a shade above it, and the logo's lime carrying
+/// every action and every price.
 ///
-///   --color-primary-bg      #f3f8ef   ->  [bg]
-///   --color-primary-surface #eaf5e3   ->  [surfaceAlt]
-///   --color-primary-border  #dcebd5   ->  [border]
-///   --color-primary-accent  #1f6b3a   ->  [primary]
-///   --color-primary-dark    #0b2e1a   ->  [brandDark]
-///   --color-primary-text    #151b17   ->  [textPrimary]
-///   --color-primary-muted   #68716a   ->  [textTertiary]
-///   logo slashes            #9bfd08   ->  [lime]
-///   logo slash, third bar   #fd0503   ->  [accent]
-///
-/// This replaces the dark palette built from the mockup. The app is light,
-/// as the site is, with dark green bands for the hero and section headers -
-/// which is where [brandDark], [textOnDark] and [lime] are for.
+/// The live site at primedrive4u.com is light, and an earlier build of this
+/// app followed it. The mockup overrides that; the two palettes share the
+/// brand hues and differ only in which end of the scale they sit on, which
+/// is why nothing but this file changed to turn the app round.
 ///
 /// Every ratio quoted was computed, not estimated. "on bg" is against [bg],
-/// "on card" against [surface], "on dark" against [brandDark].
+/// "on card" against [surface].
 abstract final class AppColors {
   // --- Surfaces ---------------------------------------------------------
-  /// The page. A green-tinted off-white, not pure white.
-  static const Color bg = Color(0xFFF3F8EF);
+  /// The canvas. Near-black, with enough green in it to sit under the
+  /// brand rather than beside it.
+  static const Color bg = Color(0xFF0A1411);
 
-  /// Cards and sheets lifted off [bg]. White, as the site's cards are.
-  static const Color bgElevated = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFFFFFFF);
+  /// Sheets and bars that lift off [bg].
+  static const Color bgElevated = Color(0xFF10201A);
 
-  /// Quiet fills: image wells, chips, the shimmer base.
-  static const Color surfaceAlt = Color(0xFFEAF5E3);
-  static const Color border = Color(0xFFDCEBD5);
-  static const Color borderStrong = Color(0xFFC2DCB6);
+  /// Cards. 1.18:1 against [bg] - the separation comes from [border], not
+  /// from the fill, which is how the mockup draws it.
+  static const Color surface = Color(0xFF132620);
+
+  /// Quiet fills: chips, wells, the shimmer base.
+  static const Color surfaceAlt = Color(0xFF1A332A);
+  static const Color border = Color(0xFF22402F);
+  static const Color borderStrong = Color(0xFF2E5340);
+
+  /// The light panel a car photograph sits on.
+  ///
+  /// The catalog photographs are studio shots on white. Dropping one
+  /// straight onto a dark card leaves a glaring white rectangle, so they
+  /// are given a deliberate light well instead - the site's own off-white.
+  static const Color photoWell = Color(0xFFF3F8EF);
 
   // --- Brand ------------------------------------------------------------
-  /// Every actionable affordance. 6.05:1 on [bg], 6.52:1 on [surface] - AA
-  /// at any size, AAA at 18.66dp bold and above.
-  static const Color primary = Color(0xFF1F6B3A);
-  static const Color primaryPressed = Color(0xFF17522C);
-  static const Color primaryMuted = Color(0x1F1F6B3A);
+  /// The logo's lime. Every action, every price. 14.67:1 on [bg].
+  static const Color primary = Color(0xFF9BFD08);
+  static const Color primaryPressed = Color(0xFF86DD07);
+  static const Color primaryMuted = Color(0x1F9BFD08);
 
-  /// Text and icons on [primary]. White measures 6.52:1 there.
-  static const Color onPrimary = Color(0xFFFFFFFF);
+  /// Text and icons on [primary]. Near-black, never white: dark on lime
+  /// measures 14.67:1, white on lime would be 1.3:1.
+  static const Color onPrimary = Color(0xFF0A1411);
 
-  /// The dark green band behind the hero and section headers, straight from
-  /// the site. White on it measures 14.79:1.
+  /// The deep green band behind banners and the drawer header.
   static const Color brandDark = Color(0xFF0B2E1A);
 
-  /// Primary text on [brandDark].
+  /// Primary text on [brandDark] or on a photograph.
   static const Color textOnDark = Color(0xFFFFFFFF);
 
-  /// Supporting text on [brandDark]. 11.44:1.
+  /// Supporting text on [brandDark]. 11.44:1 there.
   static const Color textOnDarkMuted = Color(0xFFD7E6DC);
 
-  /// The logo's lime slashes. 11.58:1 on [brandDark], so it carries text
-  /// there - but only 1.18:1 on [bg], so it is invisible on the page and
-  /// must never be used on a light surface.
-  static const Color lime = Color(0xFF9BFD08);
+  /// Kept as a name of its own because the slash motif and the hero
+  /// highlight mean the brand lime specifically, not "whatever primary is".
+  static const Color lime = primary;
 
   /// The logo's third slash, and speed decoration.
   ///
-  /// 4.04:1 on [surface] - FAILS WCAG AA for normal text. Decoration only,
+  /// 3.92:1 on [surface] - FAILS WCAG AA for normal text. Decoration only,
   /// or text at 18.66dp bold and above. For error copy use [error].
   static const Color accent = Color(0xFFFD0503);
   static const Color accentMuted = Color(0x1FFD0503);
 
   // --- Text -------------------------------------------------------------
-  static const Color textPrimary = Color(0xFF151B17); // 16.22:1 on bg
-  static const Color textSecondary = Color(0xFF5A635C); // 5.77:1 on bg
-  static const Color textTertiary = Color(0xFF68716A); // 4.69:1 on bg
+  static const Color textPrimary = Color(0xFFFFFFFF); // 18.73:1 on bg
+  static const Color textSecondary = Color(0xFFB2C2B8); // 10.08:1
+  static const Color textTertiary = Color(0xFF8D9A92); // 6.40:1
 
   // --- Status -----------------------------------------------------------
   static const Color success = primary;
+  static const Color warning = Color(0xFFF5A524); // 9.18:1 on bg
 
-  /// 5.93:1 on [bg]. Amber is unreadable on a light page, so this is the
-  /// darkened form.
-  static const Color warning = Color(0xFF8A5200);
+  /// Brand red lightened to carry text on the canvas. 6.78:1; the pure
+  /// brand [accent] is 4.64:1 on bg and stays decoration-only.
+  static const Color accentText = Color(0xFFFF6B73);
 
-  /// Brand red darkened to carry text on a light page. 5.87:1 on [bg]; the
-  /// pure brand [accent] is 4.04:1 and stays decoration-only.
-  static const Color accentText = Color(0xFFC01008);
+  /// Informational blue, used for EV and charging messaging. 8.61:1 on bg.
+  static const Color info = Color(0xFF6FB4FF);
 
-  /// Informational blue, used for EV and charging messaging. 6.38:1 on [bg].
-  static const Color info = Color(0xFF1456B8);
-
-  /// Error copy. 5.87:1 on [bg].
-  static const Color error = Color(0xFFC01008);
+  /// Error copy. 6.78:1 on bg.
+  static const Color error = Color(0xFFFF6B73);
 
   // --- Overlays ---------------------------------------------------------
   static const Color scrim = Color(0xB3000000);
   static const Color imageScrim = Color(0x66000000);
   static const Color shimmerBase = surfaceAlt;
 
-  /// The band that sweeps across [shimmerBase]. The site's own
-  /// --color-primary-sand: lighter than the base, and opaque, because a
-  /// translucent highlight in a ShaderMask dims the placeholder instead of
-  /// lighting it.
-  static const Color shimmerHighlight = Color(0xFFF7FBF4);
+  /// The band that sweeps across [shimmerBase]. Lighter than the base, and
+  /// opaque, because a translucent highlight in a ShaderMask dims the
+  /// placeholder instead of lighting it.
+  static const Color shimmerHighlight = Color(0xFF27483A);
 
-  /// Legibility gradient for white text over car photography, as the site's
-  /// hero does it: dark green at the foot, clear at the top.
+  /// Legibility gradient for white text over car photography.
   static const LinearGradient heroOverlay = LinearGradient(
     begin: Alignment.bottomCenter,
     end: Alignment.topCenter,
-    colors: [Color(0xF20B2E1A), Color(0x000B2E1A)],
+    colors: [Color(0xF20A1411), Color(0x000A1411)],
     stops: [0, 0.75],
   );
 

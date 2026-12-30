@@ -46,7 +46,11 @@ class CarPhoto extends StatelessWidget {
         height: height,
         width: double.infinity,
         child: ColoredBox(
-          color: shot == null ? AppColors.surfaceAlt : AppColors.surface,
+          // A photograph gets the light well: the catalog shots are studio
+          // images on white, and on a dark card an untreated one reads as a
+          // torn-out rectangle. The stand-in is drawn for the dark palette
+          // and sits on the card fill instead.
+          color: shot == null ? AppColors.surfaceAlt : AppColors.photoWell,
           child: shot == null
               ? _Placeholder(car: car, showGlow: showGlow)
               : Image.network(

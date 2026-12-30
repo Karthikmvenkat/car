@@ -20,9 +20,9 @@ class PrimeDrive4UApp extends ConsumerWidget {
       child: MaterialApp.router(
         title: 'PrimeDrive4U',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.light,
-        themeMode: ThemeMode.light,
+        theme: AppTheme.dark,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
         routerConfig: router,
         builder: (context, child) {
           // Clamp OS text scaling to 1.0-2.0 (doc 02 A-4).

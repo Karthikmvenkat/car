@@ -39,7 +39,7 @@ Future<void> _pump(WidgetTester tester, Size size, Widget screen) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      child: MaterialApp(theme: AppTheme.light, home: screen),
+      child: MaterialApp(theme: AppTheme.dark, home: screen),
     ),
   );
   await tester.pumpAndSettle();

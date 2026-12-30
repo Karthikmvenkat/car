@@ -9,25 +9,26 @@ import 'package:primedrive4u/app/theme/app_typography.dart';
 
 /// Builds the app ThemeData so Material defaults never leak through.
 ///
-/// Light, as primedrive4u.com is. The dark green bands inside screens draw
-/// their own colours from [AppColors.brandDark]; they are not a second
+/// Dark, as the approved mockup draws it. Banners inside screens use
+/// [AppColors.brandDark] for their own deeper green; they are not a second
 /// theme, so there is still one ThemeData.
 abstract final class AppTheme {
-  static ThemeData get light {
-    const scheme = ColorScheme.light(
-      // onPrimary, onSecondary, onError and surface are left to
-      // ColorScheme.light, whose defaults are the white these tokens
-      // already hold. Only the colours that differ are set here.
+  static ThemeData get dark {
+    const scheme = ColorScheme.dark(
       primary: AppColors.primary,
+      onPrimary: AppColors.onPrimary,
       secondary: AppColors.accent,
+      onSecondary: AppColors.textPrimary,
+      surface: AppColors.surface,
       error: AppColors.error,
+      onError: AppColors.onPrimary,
       outline: AppColors.border,
       outlineVariant: AppColors.borderStrong,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.bg,
       canvasColor: AppColors.bg,
@@ -69,7 +70,7 @@ abstract final class AppTheme {
     );
   }
 
-  /// Dark status-bar icons on the light canvas.
+  /// Light status-bar icons on the dark canvas.
   ///
   /// Both bars are transparent because main() puts the app edge to edge;
   /// a coloured navigation bar would paint a strip over the content the
@@ -77,10 +78,10 @@ abstract final class AppTheme {
   /// reason - Android would otherwise add its own scrim back.
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
     systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
     systemStatusBarContrastEnforced: false,
   );
@@ -93,7 +94,7 @@ abstract final class AppTheme {
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
     systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
     systemStatusBarContrastEnforced: false,
   );

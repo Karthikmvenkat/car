@@ -24,20 +24,17 @@ double contrastRatio(Color a, Color b) {
 
 void main() {
   group('contrast audit (doc 04 section 3.4)', () {
-    // The brand green is the site's own --color-primary-accent. It measures
-    // 6.05:1 on the canvas: AA at any size and AAA at 18.66dp bold, but not
-    // AAA for body text. The brand sets the colour, so the floor here is AA.
-    test('primary green passes AA on the canvas', () {
+    test('primary lime passes AAA on the canvas', () {
       expect(
         contrastRatio(AppColors.primary, AppColors.bg),
-        greaterThanOrEqualTo(4.5),
+        greaterThanOrEqualTo(7.0),
       );
     });
 
-    test('onPrimary passes AA on primary', () {
+    test('onPrimary passes AAA on primary', () {
       expect(
         contrastRatio(AppColors.onPrimary, AppColors.primary),
-        greaterThanOrEqualTo(4.5),
+        greaterThanOrEqualTo(7.0),
       );
     });
 
@@ -52,13 +49,15 @@ void main() {
       );
     });
 
-    test('lime reads on the dark band and not on the page', () {
+    test('lime reads on the canvas and on the deep green band', () {
+      expect(
+        contrastRatio(AppColors.lime, AppColors.bg),
+        greaterThanOrEqualTo(4.5),
+      );
       expect(
         contrastRatio(AppColors.lime, AppColors.brandDark),
         greaterThanOrEqualTo(4.5),
       );
-      // Guards the rule in app_colors.dart: lime is invisible on the page.
-      expect(contrastRatio(AppColors.lime, AppColors.bg), lessThan(4.5));
     });
 
     test('body text colours pass AA on the canvas', () {
@@ -81,18 +80,20 @@ void main() {
         contrastRatio(AppColors.error, AppColors.bg),
         greaterThanOrEqualTo(4.5),
       );
-      // Guards the rule in doc 04: accent must never be used for body text.
-      expect(contrastRatio(AppColors.accent, AppColors.bg), lessThan(4.5));
+      // Guards the rule in doc 04: accent must never be used for body
+      // text. It measures 4.64:1 on the canvas but only 3.92:1 on a card,
+      // which is where it would actually appear.
+      expect(contrastRatio(AppColors.accent, AppColors.surface), lessThan(4.5));
     });
   });
 
   group('theme wiring', () {
     test('theme uses the token palette', () {
-      final theme = AppTheme.light;
+      final theme = AppTheme.dark;
       expect(theme.colorScheme.primary, AppColors.primary);
       expect(theme.colorScheme.onPrimary, AppColors.onPrimary);
       expect(theme.scaffoldBackgroundColor, AppColors.bg);
-      expect(theme.brightness, Brightness.light);
+      expect(theme.brightness, Brightness.dark);
     });
 
     test('typography keeps tabular figures on price and spec styles', () {

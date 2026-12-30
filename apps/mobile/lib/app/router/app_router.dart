@@ -21,6 +21,7 @@ import 'package:primedrive4u/features/profile/presentation/enquiries_screen.dart
 import 'package:primedrive4u/features/profile/presentation/notifications_screen.dart';
 import 'package:primedrive4u/features/profile/presentation/profile_screen.dart';
 import 'package:primedrive4u/features/profile/presentation/settings_screen.dart';
+import 'package:primedrive4u/features/requests/presentation/request_screens.dart';
 import 'package:primedrive4u/features/saved/presentation/saved_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -55,6 +56,14 @@ GoRouter createRouter({String initialLocation = Routes.home}) {
                   GoRoute(
                     path: 'ev-hybrid',
                     builder: (context, state) => const EvHybridScreen(),
+                  ),
+                  GoRoute(
+                    path: 'demo-cars',
+                    builder: (context, state) => const DemoCarsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'deals',
+                    builder: (context, state) => const DealsScreen(),
                   ),
                   GoRoute(
                     path: 'about',

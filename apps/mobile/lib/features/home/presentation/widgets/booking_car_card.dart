@@ -1,147 +1,240 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
 import 'package:primedrive4u/core/format/price_format.dart';
+import 'package:primedrive4u/core/state/catalog_providers.dart';
 import 'package:primedrive4u/core/widgets/car_photo.dart';
 
-/// The Popular Cars card from the approved mockup: photograph, name, the
-/// starting price, and a full-width booking button inside the card.
+/// The car card used by Home's scrolling rows.
 ///
-/// The button says 'Book Now' and opens the model, whose own call to action
-/// is the enquiry. Nothing here takes a booking, because there is no
-/// booking service yet.
-class BookingCarCard extends StatelessWidget {
-  const BookingCarCard({
-    required this.car,
-    required this.onTap,
-    required this.onBook,
-    this.onSaveToggle,
-    this.isSaved = false,
-    super.key,
-  });
+/// Name, price, rating and a round arrow, as the mockup draws it. The badge
+/// comes from [Car.launchStatus] and is omitted for a car on sale, so it
+/// marks what is genuinely new rather than decorating every card.
+class BookingCarCard extends ConsumerWidget {
+  const BookingCarCard({required this.car, required this.onOpen, super.key});
 
-  /// The height the grid must give a card for its content to fit.
-  ///
-  /// Sized to the content with no slack to spare: photo 88, the two lines
-  /// of text, and a 34dp button. The texts below are Flexible so that a
-  /// raised text scale shrinks them rather than overflowing the cell.
-  static const double extent = 214;
+  /// Fixed width. A horizontal row cannot measure its children, so the
+  /// width is stated once here and the row simply honours it.
+  static const double width = 162;
 
-  /// How wide a card may get before the grid adds another column.
-  static const double maxWidth = 200;
+  /// Fixed height, sized to the content with no slack. The texts inside are
+  /// Flexible so a raised text scale shrinks them rather than overflowing.
+  static const double extent = 208;
+
+  static const double _photoHeight = 86;
 
   final Car car;
-  final VoidCallback onTap;
-  final VoidCallback onBook;
-  final VoidCallback? onSaveToggle;
-  final bool isSaved;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(savedCarsProvider).contains(car.slug);
+
+    return SizedBox(
+      width: width,
+      height: extent,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    CarPhoto(
+                      car: car,
+                      height: _photoHeight,
+                      borderRadius: BorderRadius.zero,
+                    ),
+                    if (car.launchStatus != LaunchStatus.onSale)
+                      Positioned(
+                        top: AppSpacing.s2,
+                        left: AppSpacing.s2,
+                        child: _Badge(label: car.launchStatus.label),
+                      ),
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: _SaveButton(slug: car.slug, saved: saved),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s3,
+                      AppSpacing.s2,
+                      AppSpacing.s2,
+                      AppSpacing.s2,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            car.displayName,
+                            style: AppTypography.title.copyWith(fontSize: 14),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            // The asterisk-free "+" form: doc 01 section 10
+                            // wants the ex-showroom qualifier wherever a
+                            // price shows, and the note at the foot of Home
+                            // carries it for every price on the screen.
+                            PriceFormat.from(car.priceMinPaise),
+                            style: AppTypography.priceM.copyWith(
+                              fontSize: 15,
+                              color: AppColors.primary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Expanded(child: _Rating(car: car)),
+                            _OpenButton(onOpen: onOpen, car: car),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Rating extends StatelessWidget {
+  const _Rating({required this.car});
+
+  final Car car;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.border),
+    final count = PriceFormat.compactCount(car.ratingCount);
+    return Semantics(
+      label: '${car.rating} out of 5, $count ratings',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          const Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              '${car.rating} ($count)',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          padding: const EdgeInsets.all(AppSpacing.s3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  CarPhoto(
-                    car: car,
-                    height: 88,
-                    showGlow: false,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  if (onSaveToggle != null)
-                    Positioned(
-                      top: -4,
-                      right: -4,
-                      child: Semantics(
-                        toggled: isSaved,
-                        label: isSaved
-                            ? 'Remove ${car.displayName} from saved'
-                            : 'Save ${car.displayName}',
-                        excludeSemantics: true,
-                        child: IconButton(
-                          onPressed: onSaveToggle,
-                          iconSize: 20,
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
-                          ),
-                          icon: Icon(
-                            isSaved
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            color: isSaved
-                                ? AppColors.accentText
-                                : AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s2),
-              Flexible(
-                child: Text(
-                  car.displayName,
-                  style: AppTypography.title.copyWith(fontSize: 15),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Flexible(
-                child: Text.rich(
-                  TextSpan(
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    children: [
-                      const TextSpan(text: 'From '),
-                      TextSpan(
-                        text: PriceFormat.lakh(car.priceMinPaise),
-                        style: AppTypography.priceM.copyWith(
-                          fontSize: 15,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      // The asterisk carries the ex-showroom qualifier that
-                      // doc 01 section 10 requires wherever a price appears;
-                      // the note at the foot of Home spells it out.
-                      const TextSpan(text: '*'),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 34,
-                child: FilledButton(
-                  onPressed: onBook,
-                  style: FilledButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    textStyle: AppTypography.button.copyWith(fontSize: 13),
-                  ),
-                  child: const Text('Book Now'),
-                ),
-              ),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The round arrow. It repeats the card's own tap rather than adding a
+/// second destination, so it is hidden from assistive technology: a screen
+/// reader already has the card itself.
+class _OpenButton extends StatelessWidget {
+  const _OpenButton({required this.onOpen, required this.car});
+
+  final VoidCallback onOpen;
+  final Car car;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Material(
+        color: AppColors.primaryMuted,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkResponse(
+          onTap: onOpen,
+          radius: 20,
+          child: const Padding(
+            padding: EdgeInsets.all(6),
+            child: Icon(
+              Icons.arrow_forward_rounded,
+              size: 16,
+              color: AppColors.primary,
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        child: Text(
+          label,
+          style: AppTypography.caption.copyWith(
+            color: AppColors.onPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 10,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({required this.slug, required this.saved});
+
+  final String slug;
+  final bool saved;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Semantics(
+      toggled: saved,
+      child: IconButton(
+        onPressed: () => ref.read(savedCarsProvider.notifier).toggle(slug),
+        iconSize: 19,
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+        tooltip: saved ? 'Remove from shortlist' : 'Add to shortlist',
+        icon: Icon(
+          saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          // The heart sits on the light photo well, so it takes a dark
+          // outline there rather than the card's white.
+          color: saved ? AppColors.accentText : AppColors.brandDark,
         ),
       ),
     );

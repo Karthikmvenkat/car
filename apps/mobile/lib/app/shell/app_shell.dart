@@ -58,27 +58,9 @@ class _BottomBarScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: onDestinationSelected,
-          destinations: [
-            for (final d in NavDestination.values)
-              NavigationDestination(
-                icon: Icon(d.icon),
-                // No colour here. The selected glyph sits inside the
-                // filled indicator pill, so its colour has to come from
-                // the theme, which knows to use onPrimary there; a hard
-                // -coded primary painted green on green and vanished.
-                selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
-                tooltip: d.label,
-              ),
-          ],
-        ),
+      bottomNavigationBar: _BottomBar(
+        currentIndex: navigationShell.currentIndex,
+        onDestinationSelected: onDestinationSelected,
       ),
     );
   }
@@ -159,6 +141,109 @@ class _RailLeading extends StatelessWidget {
               color: AppColors.primary,
               size: AppSizes.iconLg,
             ),
+    );
+  }
+}
+
+/// The navigation bar, drawn rather than taken from NavigationBar.
+///
+/// Material's indicator wraps the icon alone, so the label always falls
+/// outside the pill. The mockup puts both inside one filled block, which
+/// is the whole look of the bar, so the row is laid out here instead.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.currentIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.bgElevated,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s2,
+            vertical: AppSpacing.s2,
+          ),
+          child: Row(
+            children: [
+              for (final d in NavDestination.values)
+                Expanded(
+                  child: _BarItem(
+                    destination: d,
+                    selected: d.index == currentIndex,
+                    onTap: () => onDestinationSelected(d.index),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarItem extends StatelessWidget {
+  const _BarItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NavDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = selected ? AppColors.onPrimary : AppColors.textSecondary;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: AnimatedContainer(
+          duration: AppMotion.base,
+          curve: AppMotion.baseCurve,
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                selected ? destination.selectedIcon : destination.icon,
+                size: 23,
+                color: colour,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: colour,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

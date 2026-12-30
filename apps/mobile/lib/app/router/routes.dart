@@ -15,6 +15,12 @@ abstract final class Routes {
   static const String comparePickerFull = '/compare/picker';
   static const String bodyTypes = '/body-types';
   static const String evHybrid = '/ev-hybrid';
+
+  /// S-15. Test drives, which the dealer arranges.
+  static const String demoCars = '/demo-cars';
+
+  /// S-16. Offers, which vary by dealer and city.
+  static const String deals = '/deals';
   static const String about = '/about';
   static const String contact = '/contact';
   static const String faqs = '/faqs';

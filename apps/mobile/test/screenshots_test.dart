@@ -60,7 +60,7 @@ Future<void> _shoot(
     ProviderScope(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         home: screen,
       ),
     ),

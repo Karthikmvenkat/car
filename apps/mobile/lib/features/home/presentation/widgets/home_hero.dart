@@ -4,37 +4,15 @@ import 'package:primedrive4u/app/router/routes.dart';
 import 'package:primedrive4u/app/theme/theme.dart';
 import 'package:primedrive4u/core/haptics/app_haptics.dart';
 
-/// One hero slide.
-@immutable
-class _Slide {
-  const _Slide({
-    required this.image,
-    required this.headline,
-    required this.points,
-    required this.cta,
-    required this.route,
-    this.alignment = Alignment.centerRight,
-  });
-
-  final String image;
-  final String headline;
-  final List<String> points;
-  final String cta;
-  final String route;
-
-  /// Which part of the photograph to keep when it is cropped to the band.
-  final Alignment alignment;
-}
-
-/// The S-01 hero: a swipeable band across the top of Home.
+/// The rounded hero card at the top of Home.
 ///
-/// The app bar lives inside it rather than above it - the logo, the menu and
-/// the bell sit on the photograph, and the band runs under the status bar.
-/// That is why Home has no Scaffold appBar.
+/// A card with gutters, not a full-bleed band: the mockup keeps the page
+/// background visible all the way round it, and the bar sits above rather
+/// than on it.
 ///
-/// Two photographs is all the site publishes (/images/home/hero.webp and
-/// /images/home/electric.webp), so the third slide re-crops the first from
-/// the other side rather than inventing imagery.
+/// Three slides, swiped by hand only. There is no timer: a panel that moves
+/// on its own steals the reader's place, and a car someone is looking at is
+/// worth more than a rotation.
 class HomeHero extends StatefulWidget {
   const HomeHero({super.key});
 
@@ -42,27 +20,58 @@ class HomeHero extends StatefulWidget {
   State<HomeHero> createState() => _HomeHeroState();
 }
 
+/// One hero panel.
+class _Slide {
+  const _Slide({
+    required this.image,
+    required this.lead,
+    required this.highlight,
+    required this.body,
+    required this.cta,
+    required this.route,
+    this.alignment = Alignment.centerRight,
+  });
+
+  final String image;
+
+  /// The headline, split so the second half can take the brand lime.
+  final String lead;
+  final String highlight;
+
+  final String body;
+  final String cta;
+  final String route;
+
+  /// Which part of the photograph to keep as the card crops it.
+  final Alignment alignment;
+}
+
 class _HomeHeroState extends State<HomeHero> {
+  // The site publishes exactly two photographs. The third slide re-crops the
+  // first from the other side rather than inventing imagery the owner has
+  // not licensed.
   static const List<_Slide> _slides = [
     _Slide(
       image: 'assets/brand/hero.webp',
-      headline: 'Book Your\nPerfect Car',
-      points: ['Wide Selection', 'Best Prices', 'Hassle-Free Booking'],
-      cta: 'Book a Car',
+      lead: 'Find the Perfect Car',
+      highlight: 'for You',
+      body: 'Discover, compare and choose from a wide range of cars.',
+      cta: 'Explore Cars',
       route: Routes.explore,
     ),
     _Slide(
       image: 'assets/brand/electric.webp',
-      headline: 'Go Electric,\nSpend Less',
-      points: ['Longer range', 'Lower running cost'],
-      cta: 'Explore EVs',
+      lead: 'Go Electric,',
+      highlight: 'Spend Less',
+      body: 'Lower running costs and a quieter drive, every day.',
+      cta: 'See EV Cars',
       route: Routes.evHybrid,
-      alignment: Alignment.center,
     ),
     _Slide(
       image: 'assets/brand/hero.webp',
-      headline: 'Compare\nBefore You Buy',
-      points: ['Side-by-side specs', 'Up to four cars'],
+      lead: 'Compare Before',
+      highlight: 'You Buy',
+      body: 'Put up to four cars side by side on specs and on price.',
       cta: 'Compare Cars',
       route: Routes.compare,
       alignment: Alignment.centerLeft,
@@ -80,16 +89,14 @@ class _HomeHeroState extends State<HomeHero> {
 
   @override
   Widget build(BuildContext context) {
-    final size = AppBreakpoints.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
-    final bandHeight = AppBreakpoints.heroHeight(size) + topInset;
+    final height = AppBreakpoints.heroHeight(AppBreakpoints.of(context));
 
-    return ClipPath(
-      clipper: const _HeroCurve(),
-      child: ColoredBox(
-        color: AppColors.brandDark,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: SizedBox(
-          height: bandHeight,
+          height: height,
           child: Stack(
             children: [
               PageView.builder(
@@ -99,23 +106,15 @@ class _HomeHeroState extends State<HomeHero> {
                   AppHaptics.selection();
                   setState(() => _index = i);
                 },
-                itemBuilder: (context, i) => _SlideView(
-                  slide: _slides[i],
-                  topPadding: topInset + AppSizes.appBarHeight,
+                itemBuilder: (context, i) => _Panel(slide: _slides[i]),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: AppSpacing.s3,
+                child: IgnorePointer(
+                  child: _Dots(count: _slides.length, active: _index),
                 ),
-              ),
-              Positioned(
-                top: topInset,
-                left: 0,
-                right: 0,
-                child: const _HeroTopBar(),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                // Clear of the curve, which dips lowest in the middle.
-                bottom: _HeroCurve.depth + AppSpacing.s3,
-                child: _Dots(count: _slides.length, active: _index),
               ),
             ],
           ),
@@ -125,204 +124,87 @@ class _HomeHeroState extends State<HomeHero> {
   }
 }
 
-/// The band's lower edge: a shallow arc bulging down, so the content below
-/// reads as a sheet tucked under the photograph.
-class _HeroCurve extends CustomClipper<Path> {
-  const _HeroCurve();
-
-  static const double depth = 26;
-
-  @override
-  Path getClip(Size size) {
-    return Path()
-      ..lineTo(0, size.height - depth)
-      ..quadraticBezierTo(
-        size.width / 2,
-        size.height + depth,
-        size.width,
-        size.height - depth,
-      )
-      ..lineTo(size.width, 0)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _SlideView extends StatelessWidget {
-  const _SlideView({required this.slide, required this.topPadding});
+class _Panel extends StatelessWidget {
+  const _Panel({required this.slide});
 
   final _Slide slide;
-  final double topPadding;
 
   @override
   Widget build(BuildContext context) {
-    final size = AppBreakpoints.of(context);
-    final gutter = AppBreakpoints.gutter(size);
-    final headlineSize = size.isCompact ? 28.0 : 36.0;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset(
-          slide.image,
-          fit: BoxFit.cover,
-          alignment: slide.alignment,
-          excludeFromSemantics: true,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        ),
-        // Opaque where the copy sits, clearing to the right so the car
-        // stays visible.
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xF20B2E1A), Color(0xC20B2E1A), Color(0x4D0B2E1A)],
-              stops: [0, 0.5, 1],
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            gutter,
-            topPadding,
-            gutter,
-            _HeroCurve.depth + AppSpacing.s7,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  slide.headline,
-                  style: AppTypography.displayL.copyWith(
-                    fontSize: headlineSize,
-                    height: 1.1,
-                    letterSpacing: -headlineSize * 0.025,
-                    color: AppColors.textOnDark,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s3),
-              // Wrap, not Row: three ticks do not fit one line on a phone,
-              // and they must not overflow when the text scale is raised.
-              Wrap(
-                spacing: AppSpacing.s4,
-                runSpacing: AppSpacing.s1,
-                children: [
-                  for (final point in slide.points) _Point(label: point),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s4),
-              FilledButton(
-                onPressed: () {
-                  AppHaptics.commit();
-                  context.go(slide.route);
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.lime,
-                  foregroundColor: AppColors.brandDark,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s6,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(slide.cta),
-                    const SizedBox(width: AppSpacing.s2),
-                    const Icon(Icons.arrow_forward_rounded, size: 18),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Point extends StatelessWidget {
-  const _Point({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(
-          Icons.check_circle_outline_rounded,
-          size: 16,
-          color: AppColors.textOnDark,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppTypography.label.copyWith(color: AppColors.textOnDark),
-        ),
-      ],
-    );
-  }
-}
-
-/// Menu, wordmark and notifications, drawn on the photograph.
-class _HeroTopBar extends StatelessWidget {
-  const _HeroTopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSizes.appBarHeight,
-      child: Row(
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: AppColors.brandDark),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Builder(
-            builder: (context) => IconButton(
-              icon: const Icon(Icons.menu_rounded),
-              color: AppColors.textOnDark,
-              tooltip: 'Menu',
-              onPressed: Scaffold.of(context).openDrawer,
+          Image.asset(
+            slide.image,
+            fit: BoxFit.cover,
+            alignment: slide.alignment,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) =>
+                const ColoredBox(color: AppColors.brandDark),
+          ),
+          // Dark on the left, clear on the right, so the headline has a
+          // field to sit on while the car stays visible.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xF2050D0A), Color(0x1A050D0A)],
+                stops: [0.1, 0.95],
+              ),
             ),
           ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              label: 'PrimeDrive4U',
-              excludeSemantics: true,
-              child: Image.asset(
-                'assets/brand/primedrive-logo-light.png',
-                height: 30,
-                fit: BoxFit.contain,
-                errorBuilder: (context, _, _) => const Text(
-                  'PrimeDrive4U',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textOnDark),
+          Padding(
+            // Bottom padding clears the dots, which are drawn over the
+            // panel rather than inside this column.
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s5,
+              AppSpacing.s4,
+              AppSpacing.s5,
+              AppSpacing.s6,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '${slide.lead}\n'),
+                        TextSpan(
+                          text: slide.highlight,
+                          style: const TextStyle(color: AppColors.lime),
+                        ),
+                      ],
+                    ),
+                    style: AppTypography.h1.copyWith(
+                      color: AppColors.textOnDark,
+                      height: 1.15,
+                    ),
+                    semanticsLabel: '${slide.lead} ${slide.highlight}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.s2),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(
+                      slide.body,
+                      style: AppTypography.bodyM.copyWith(
+                        color: AppColors.textOnDarkMuted,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                _Cta(label: slide.cta, route: slide.route),
+              ],
             ),
-          ),
-          Stack(
-            alignment: Alignment.topRight,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_none_rounded),
-                color: AppColors.textOnDark,
-                tooltip: 'Notifications',
-                onPressed: () => context.push(Routes.notifications),
-              ),
-              const Positioned(
-                top: 10,
-                right: 10,
-                child: IgnorePointer(child: _UnreadDot()),
-              ),
-            ],
           ),
         ],
       ),
@@ -330,22 +212,43 @@ class _HeroTopBar extends StatelessWidget {
   }
 }
 
-class _UnreadDot extends StatelessWidget {
-  const _UnreadDot();
+class _Cta extends StatelessWidget {
+  const _Cta({required this.label, required this.route});
+
+  final String label;
+  final String route;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: const BoxDecoration(
-        color: AppColors.lime,
-        shape: BoxShape.circle,
+    return FilledButton(
+      onPressed: () {
+        AppHaptics.selection();
+        context.go(route);
+      },
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s5,
+          vertical: AppSpacing.s3,
+        ),
+        textStyle: AppTypography.label,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          const SizedBox(width: AppSpacing.s2),
+          const Icon(Icons.arrow_forward_rounded, size: 16),
+        ],
       ),
     );
   }
 }
 
+/// Page indicator. The active bead is a pill so that position is readable
+/// without relying on the lime alone.
 class _Dots extends StatelessWidget {
   const _Dots({required this.count, required this.active});
 
@@ -354,28 +257,22 @@ class _Dots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Slide ${active + 1} of $count',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < count; i++)
-            AnimatedContainer(
-              duration: AppMotion.fast,
-              curve: AppMotion.fastCurve,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == active ? 18 : 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: i == active
-                    ? AppColors.lime
-                    : AppColors.textOnDark.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(AppRadius.full),
-              ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.baseCurve,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: i == active ? 18 : 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: i == active ? AppColors.lime : AppColors.textOnDarkMuted,
+              borderRadius: BorderRadius.circular(4),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

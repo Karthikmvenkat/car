@@ -58,6 +58,16 @@ class AppDrawer extends StatelessWidget {
               onTap: () => _go(context, Routes.evHybrid),
             ),
             _DrawerItem(
+              icon: Icons.directions_car_filled_rounded,
+              label: 'Demo Cars',
+              onTap: () => _go(context, Routes.demoCars),
+            ),
+            _DrawerItem(
+              icon: Icons.local_offer_rounded,
+              label: 'Deals & Offers',
+              onTap: () => _go(context, Routes.deals),
+            ),
+            _DrawerItem(
               icon: Icons.help_outline_rounded,
               label: 'How It Works',
               onTap: () => _go(context, Routes.howItWorks),
