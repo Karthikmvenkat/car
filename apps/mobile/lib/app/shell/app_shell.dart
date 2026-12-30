@@ -60,7 +60,7 @@ class _BottomBarScaffold extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFF1F1F22))),
+          border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
@@ -69,7 +69,11 @@ class _BottomBarScaffold extends StatelessWidget {
             for (final d in NavDestination.values)
               NavigationDestination(
                 icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon, color: AppColors.primary),
+                // No colour here. The selected glyph sits inside the
+                // filled indicator pill, so its colour has to come from
+                // the theme, which knows to use onPrimary there; a hard
+                // -coded primary painted green on green and vanished.
+                selectedIcon: Icon(d.selectedIcon),
                 label: d.label,
                 tooltip: d.label,
               ),

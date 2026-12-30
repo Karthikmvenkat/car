@@ -93,10 +93,13 @@ abstract final class AppBreakpoints {
   };
 
   /// Hero image height.
+  /// The band itself, not counting the status bar inset the hero adds
+  /// on top. It has to hold a two-line headline, a row of ticks and a
+  /// button, which is why it is deeper than a plain banner.
   static double heroHeight(ScreenSize size) => switch (size) {
-    ScreenSize.compact => 200,
-    ScreenSize.medium => 260,
-    ScreenSize.expanded => 320,
+    ScreenSize.compact => 290,
+    ScreenSize.medium => 330,
+    ScreenSize.expanded => 380,
   };
 
   /// Car-details gallery height.

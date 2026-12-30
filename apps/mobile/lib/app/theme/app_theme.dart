@@ -85,6 +85,19 @@ abstract final class AppTheme {
     systemStatusBarContrastEnforced: false,
   );
 
+  /// Home only. Its hero runs under the status bar in brand dark, so the
+  /// icons there have to be light; every other screen uses
+  /// [overlayStyle].
+  static const SystemUiOverlayStyle overlayStyleOnDark = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+    systemStatusBarContrastEnforced: false,
+  );
+
   static const TextTheme _textTheme = TextTheme(
     displayLarge: AppTypography.displayL,
     headlineLarge: AppTypography.h1,
@@ -124,7 +137,11 @@ abstract final class AppTheme {
       NavigationBarThemeData(
         backgroundColor: AppColors.bgElevated,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        // A filled pill behind the selected icon, as the mockup draws it.
+        // Material puts the indicator behind the glyph only, so the label
+        // below it stays green rather than sitting inside the pill.
+        indicatorColor: AppColors.primary,
+        indicatorShape: const StadiumBorder(),
         height: AppSizes.bottomNavHeight,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -137,7 +154,7 @@ abstract final class AppTheme {
           (states) => IconThemeData(
             size: AppSizes.iconMd,
             color: states.contains(WidgetState.selected)
-                ? AppColors.primary
+                ? AppColors.onPrimary
                 : AppColors.textTertiary,
           ),
         ),

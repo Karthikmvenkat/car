@@ -5,45 +5,29 @@ import 'package:primedrive4u/app/theme/theme.dart';
 
 @immutable
 class _Action {
-  const _Action(this.icon, this.label, this.route, this.tint);
+  const _Action(this.icon, this.label, this.route);
   final IconData icon;
   final String label;
   final String route;
-  final Color tint;
 }
 
-/// The four entry tiles under the hero, per doc 01 FR-01.3.
+/// The four entry tiles under the search field, per doc 01 FR-01.3.
 ///
-/// Column count comes from the breakpoint table, so a tablet gets six across
-/// rather than four stretched ones.
+/// Outlined icons in the brand green on a white card, as the approved
+/// mockup draws them - no tinted square behind the glyph.
+///
+/// Two of these labels promise more than the app has. 'Test Drive' and
+/// 'Offers & Deals' both open the enquiry form, because there is no booking
+/// or offers feature behind them yet; the labels come from the mockup, and
+/// the destinations are the most honest ones available today.
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key});
 
   static const List<_Action> _actions = [
-    _Action(
-      Icons.directions_car_filled_rounded,
-      'New Cars',
-      Routes.explore,
-      AppColors.accentText,
-    ),
-    _Action(
-      Icons.balance_rounded,
-      'Compare',
-      Routes.compare,
-      AppColors.primary,
-    ),
-    _Action(
-      Icons.category_rounded,
-      'Body Type',
-      Routes.bodyTypes,
-      AppColors.info,
-    ),
-    _Action(
-      Icons.bolt_rounded,
-      'EV & Hybrid',
-      Routes.evHybrid,
-      AppColors.success,
-    ),
+    _Action(Icons.directions_car_outlined, 'Book a Car', Routes.explore),
+    _Action(Icons.event_available_outlined, 'Test Drive', Routes.contact),
+    _Action(Icons.compare_arrows_rounded, 'Compare Cars', Routes.compare),
+    _Action(Icons.local_offer_outlined, 'Offers & Deals', Routes.contact),
   ];
 
   @override
@@ -65,7 +49,7 @@ class QuickActions extends StatelessWidget {
           crossAxisSpacing: AppSpacing.s3,
           // A fixed extent, not a ratio: the ratio made the tile height
           // depend on the column width, so it fell short at some widths.
-          mainAxisExtent: 128,
+          mainAxisExtent: 104,
         ),
         itemBuilder: (context, i) {
           final a = _actions[i];
@@ -101,8 +85,8 @@ class _Tile extends StatelessWidget {
             ),
             // Horizontal padding is deliberately tight. At four across on
             // a 360dp phone each tile is about 73dp wide, and 8dp a side
-            // left too little for 'Compare', which Flutter then broke
-            // mid-word into 'Compar / e'.
+            // left too little for a word like 'Compare', which Flutter
+            // then broke mid-word.
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s1,
               vertical: AppSpacing.s2,
@@ -110,15 +94,7 @@ class _Tile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: action.tint.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Icon(action.icon, size: 20, color: action.tint),
-                ),
+                Icon(action.icon, size: 26, color: AppColors.primary),
                 const SizedBox(height: AppSpacing.s2),
                 Flexible(
                   child: Text(
