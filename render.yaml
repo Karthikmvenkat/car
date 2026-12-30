@@ -1,31 +1,35 @@
+# Render blueprint for the CAR API.
+#
+# The database is Neon, not Render's own: the free Render Postgres expires
+# after 30 days, and the Neon instance in ap-southeast-1 already holds the
+# catalogue. DATABASE_URL is therefore a secret you paste in, not something
+# this file provisions.
+#
+# Region is singapore to sit beside that database. Oregon added roughly a
+# quarter-second to every query from here.
 services:
   - type: web
     name: car-api
-    env: node
-    region: oregon
+    runtime: docker
+    repo: https://github.com/Karthikmvenkat/car
+    region: singapore
     plan: free
-    buildCommand: cd ../.. && npm ci && npx prisma generate --schema=prisma/schema.prisma && npm run build --workspace=apps/api
-    startCommand: npm run start --workspace=apps/api
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    # Migrations run here rather than in a pre-deploy step, which Render
+    # does not offer on the free instance type. migrate deploy only applies
+    # migrations that have not run, so restarts are safe.
+    dockerCommand: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node apps/api/dist/main.js"
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 4000
+      # Render injects its own PORT; main.ts reads it.
+      - key: FRONTEND_URL
+        value: https://primedrive4u.com
       - key: DATABASE_URL
-        fromDatabase:
-          name: car-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
-    healthCheckPath: /api/health
-
-databases:
-  - name: car-db
-    region: oregon
-    databaseName: car
-    plan: free
-    ipAllowList: []
