@@ -27,9 +27,12 @@ runs migrations before starting.
 
 1. Sign in at dashboard.render.com and choose **New → Blueprint**.
 2. Point it at the `Karthikmvenkat/car` repository. It reads `render.yaml`.
-3. It will ask for the two values marked `sync: false`:
-   - `DATABASE_URL` — the Neon pooled connection string from your `.env`.
-   - `GOOGLE_CLIENT_ID` — the same value as in your `.env`.
+3. It will ask for the values marked `sync: false`, all of them already in
+   your `.env`:
+   - `DATABASE_URL` — the Neon pooled connection string.
+   - `GOOGLE_CLIENT_ID`
+   - `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` — the Neon object
+     storage credentials.
    `JWT_SECRET` is generated for you. Do not reuse the development one.
 4. Deploy. First build takes about five minutes.
 5. Check `https://<service>.onrender.com/api/health` returns
@@ -60,21 +63,19 @@ seconds to wake.** Open the site yourself a minute before the demo. If that
 is too fragile, Render's Starter instance is about $7/month and does not
 sleep; everything else here stays free.
 
-**Uploaded images do not survive a restart.** `StorageService` writes to
-local disk, which every free host wipes. The 10 published vehicles point at
-`/uploads/vendors/...` files that exist only on your Windows machine, so
-they will 404 once deployed. Two ways out:
+**Uploaded images now survive a restart.** `StorageService` writes to the
+Neon object storage bucket `uploads` whenever the `AWS_*` variables are
+set, and to local disk otherwise, so development is unchanged. The API
+serves `/uploads/<key>` itself, streaming from the bucket, so the URLs
+already in the database keep working and the bucket stays private.
 
-- Short term: re-add the images through the admin after deploying. They
-  will last through a demo session, and vanish the next time the instance
-  sleeps or redeploys.
-- Properly: point `StorageService` at the Neon object storage bucket you
-  already have (`AWS_ENDPOINT_URL_S3` in `.env`, same Singapore region).
-  Roughly half a day, and it ends the problem for good.
+The 11 files that existed only on your Windows machine have been copied
+into the bucket, so the published vehicles keep their images.
 
 **The current catalogue is test data.** The 10 published rows are bulk
-fixtures - "Audi Q8 55, Bulk Valid Variant" and similar - with 15 KB
-placeholder PNGs. Worth replacing with real cars before showing anyone.
+fixtures - "Audi Q8 55, Bulk Valid Variant" and similar. Their images are
+70-byte placeholder PNGs, not photographs. Worth replacing with real cars
+before showing anyone.
 
 ## What this does not fix
 

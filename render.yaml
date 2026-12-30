@@ -33,3 +33,17 @@ services:
         generateValue: true
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Neon object storage, same region as the database. Without these
+      # the API falls back to local disk, which this host wipes on every
+      # restart - so an image added through the admin would survive only
+      # until the free instance next sleeps.
+      - key: AWS_ENDPOINT_URL_S3
+        value: https://br-autumn-firefly-b36b3g4q.storage.c-4.ap-southeast-1.aws.neon.tech
+      - key: AWS_REGION
+        value: ap-southeast-1
+      - key: S3_BUCKET
+        value: uploads
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
