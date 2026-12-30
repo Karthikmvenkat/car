@@ -92,6 +92,20 @@ class SpecGroup {
   final List<SpecRow> rows;
 }
 
+/// One photograph of a model, in one of its factory colours.
+///
+/// Mirrors the ModelMedia row of doc 05 section 2.4, minus the fields no
+/// screen reads yet.
+@immutable
+class CarImage {
+  const CarImage({required this.url, required this.colour});
+
+  final String url;
+
+  /// The manufacturer's name for the paint, shown under the gallery.
+  final String colour;
+}
+
 /// A model line — what the app browses. Not an individual car for sale.
 @immutable
 class Car {
@@ -120,7 +134,7 @@ class Car {
     this.rangeKm,
     this.batteryKwh,
     this.description = '',
-    this.imageCount = 12,
+    this.photos = const [],
   });
 
   final String slug;
@@ -142,7 +156,10 @@ class Car {
   final LaunchStatus launchStatus;
   final int popularity;
   final String description;
-  final int imageCount;
+
+  /// Photography, hero first. Empty when no photograph has been cleared for
+  /// this model, which every call site has to cope with.
+  final List<CarImage> photos;
 
   /// Electric and hybrid only.
   final int? rangeKm;
@@ -156,6 +173,9 @@ class Car {
   final List<SpecGroup> specGroups;
 
   String get displayName => '$brand $name';
+
+  /// The hero shot, or null when this model has no photography.
+  CarImage? get heroImage => photos.isEmpty ? null : photos.first;
 
   bool get isElectrified => fuelTypes.any((f) => f.isElectrified);
 

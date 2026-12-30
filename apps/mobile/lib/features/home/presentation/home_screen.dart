@@ -102,9 +102,34 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Wordmark in the app bar. Two weights in one line, as in the mockup.
+/// Wordmark in the app bar: the site's own logo, in the dark-on-light
+/// version the site header uses.
+///
+/// If the asset ever fails to load the styled text stands in, so the app bar
+/// is never blank.
 class _HomeTitle extends StatelessWidget {
   const _HomeTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      label: 'PrimeDrive4U',
+      excludeSemantics: true,
+      child: Image.asset(
+        'assets/brand/primedrive-logo-dark.png',
+        height: 22,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        errorBuilder: (context, _, _) => const _HomeTitleText(),
+      ),
+    );
+  }
+}
+
+/// Fallback wordmark: two weights in one line, as in the mockup.
+class _HomeTitleText extends StatelessWidget {
+  const _HomeTitleText();
 
   @override
   Widget build(BuildContext context) {

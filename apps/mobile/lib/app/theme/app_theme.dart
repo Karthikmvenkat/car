@@ -9,25 +9,25 @@ import 'package:primedrive4u/app/theme/app_typography.dart';
 
 /// Builds the app ThemeData so Material defaults never leak through.
 ///
-/// Dark-only in MVP (doc 01 X-8), but everything routes through
-/// [ColorScheme] so a light theme is a token swap rather than a rewrite.
+/// Light, as primedrive4u.com is. The dark green bands inside screens draw
+/// their own colours from [AppColors.brandDark]; they are not a second
+/// theme, so there is still one ThemeData.
 abstract final class AppTheme {
-  static ThemeData get dark {
-    const scheme = ColorScheme.dark(
+  static ThemeData get light {
+    const scheme = ColorScheme.light(
+      // onPrimary, onSecondary, onError and surface are left to
+      // ColorScheme.light, whose defaults are the white these tokens
+      // already hold. Only the colours that differ are set here.
       primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
       secondary: AppColors.accent,
-      onSecondary: AppColors.textPrimary,
-      surface: AppColors.surface,
       error: AppColors.error,
-      onError: AppColors.onPrimary,
       outline: AppColors.border,
       outlineVariant: AppColors.borderStrong,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.bg,
       canvasColor: AppColors.bg,
@@ -69,13 +69,13 @@ abstract final class AppTheme {
     );
   }
 
-  /// Light status-bar icons on the dark canvas.
+  /// Dark status-bar icons on the light canvas.
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: AppColors.bgElevated,
-    systemNavigationBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.bg,
+    systemNavigationBarIconBrightness: Brightness.dark,
   );
 
   static const TextTheme _textTheme = TextTheme(

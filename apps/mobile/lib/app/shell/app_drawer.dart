@@ -28,26 +28,19 @@ class AppDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      style: AppTypography.h2,
-                      children: [
-                        const TextSpan(text: 'PrimeDrive'),
-                        TextSpan(
-                          text: '4U',
-                          style: AppTypography.h2.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    semanticsLabel: 'PrimeDrive4U',
-                  ),
-                  const SizedBox(height: AppSpacing.s1),
-                  Text(
-                    'Your Automotive Partner',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
+                  // The logo artwork already carries the tagline, so there
+                  // is no separate line of text under it.
+                  Semantics(
+                    header: true,
+                    label: 'PrimeDrive4U, your automotive partner',
+                    excludeSemantics: true,
+                    child: Image.asset(
+                      'assets/brand/primedrive-logo-dark.png',
+                      height: 34,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerLeft,
+                      errorBuilder: (context, _, _) =>
+                          const Text('PrimeDrive4U', style: AppTypography.h2),
                     ),
                   ),
                 ],

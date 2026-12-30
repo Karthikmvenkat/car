@@ -42,6 +42,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Brand assets taken from the live site at primedrive4u.com: the wordmark,
+  # the app icon and the home hero photograph. They are the owner's own
+  # artwork, served from their own domain.
+  assets:
+    - assets/brand/
+
   # Inter, as doc 04 section 4 specifies. Version 4.1 static weights from
   # the upstream release at github.com/rsms/inter, SIL Open Font License
   # 1.1; the licence travels with the files in assets/fonts.

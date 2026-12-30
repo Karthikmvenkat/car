@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:primedrive4u/core/catalog/car.dart';
+import 'package:primedrive4u/core/catalog/car_media.dart';
 
 /// Placeholder catalog.
 ///
@@ -110,6 +111,7 @@ abstract final class SampleCatalog {
   static final List<Car> cars = [
     Car(
       slug: 'hyundai-creta',
+      photos: CarMedia.forSlug('hyundai-creta'),
       brand: 'Hyundai',
       name: 'Creta',
       bodyType: BodyType.suv,
@@ -176,6 +178,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'tata-nexon',
+      photos: CarMedia.forSlug('tata-nexon'),
       brand: 'Tata',
       name: 'Nexon',
       bodyType: BodyType.suv,
@@ -234,6 +237,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'maruti-grand-vitara',
+      photos: CarMedia.forSlug('maruti-grand-vitara'),
       brand: 'Maruti',
       name: 'Grand Vitara',
       bodyType: BodyType.suv,
@@ -284,6 +288,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'tata-nexon-ev',
+      photos: CarMedia.forSlug('tata-nexon-ev'),
       brand: 'Tata',
       name: 'Nexon EV',
       bodyType: BodyType.suv,
@@ -338,6 +343,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'mg-zs-ev',
+      photos: CarMedia.forSlug('mg-zs-ev'),
       brand: 'MG',
       name: 'ZS EV',
       bodyType: BodyType.suv,
@@ -392,6 +398,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'toyota-hyryder',
+      photos: CarMedia.forSlug('toyota-hyryder'),
       brand: 'Toyota',
       name: 'Hyryder',
       bodyType: BodyType.suv,
@@ -442,6 +449,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'maruti-swift',
+      photos: CarMedia.forSlug('maruti-swift'),
       brand: 'Maruti',
       name: 'Swift',
       bodyType: BodyType.hatchback,
@@ -492,6 +500,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'tata-altroz',
+      photos: CarMedia.forSlug('tata-altroz'),
       brand: 'Tata',
       name: 'Altroz',
       bodyType: BodyType.hatchback,
@@ -542,6 +551,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'honda-city',
+      photos: CarMedia.forSlug('honda-city'),
       brand: 'Honda',
       name: 'City',
       bodyType: BodyType.sedan,
@@ -592,6 +602,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'hyundai-verna',
+      photos: CarMedia.forSlug('hyundai-verna'),
       brand: 'Hyundai',
       name: 'Verna',
       bodyType: BodyType.sedan,
@@ -642,6 +653,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'maruti-ertiga',
+      photos: CarMedia.forSlug('maruti-ertiga'),
       brand: 'Maruti',
       name: 'Ertiga',
       bodyType: BodyType.muv,
@@ -692,6 +704,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'kia-carens',
+      photos: CarMedia.forSlug('kia-carens'),
       brand: 'Kia',
       name: 'Carens',
       bodyType: BodyType.muv,
@@ -743,6 +756,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'mahindra-xuv700',
+      photos: CarMedia.forSlug('mahindra-xuv700'),
       brand: 'Mahindra',
       name: 'XUV700',
       bodyType: BodyType.suv,
@@ -793,6 +807,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'mg-windsor-ev',
+      photos: CarMedia.forSlug('mg-windsor-ev'),
       brand: 'MG',
       name: 'Windsor EV',
       bodyType: BodyType.muv,
@@ -848,6 +863,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'bmw-m4',
+      photos: CarMedia.forSlug('bmw-m4'),
       brand: 'BMW',
       name: 'M4 Competition',
       bodyType: BodyType.coupe,
@@ -892,6 +908,7 @@ abstract final class SampleCatalog {
     ),
     Car(
       slug: 'mini-cooper-convertible',
+      photos: CarMedia.forSlug('mini-cooper-convertible'),
       brand: 'MINI',
       name: 'Cooper S Convertible',
       bodyType: BodyType.convertible,

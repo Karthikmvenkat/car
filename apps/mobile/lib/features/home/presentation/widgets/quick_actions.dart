@@ -99,7 +99,14 @@ class _Tile extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
-            padding: const EdgeInsets.all(AppSpacing.s2),
+            // Horizontal padding is deliberately tight. At four across on
+            // a 360dp phone each tile is about 73dp wide, and 8dp a side
+            // left too little for 'Compare', which Flutter then broke
+            // mid-word into 'Compar / e'.
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s1,
+              vertical: AppSpacing.s2,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -116,7 +123,11 @@ class _Tile extends StatelessWidget {
                 Flexible(
                   child: Text(
                     action.label,
+                    // 11dp, not caption's 12: the longest single word has
+                    // to fit the tile on one line at any supported width.
                     style: AppTypography.caption.copyWith(
+                      fontSize: 11,
+                      height: 14 / 11,
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
