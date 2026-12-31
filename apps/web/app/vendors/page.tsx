@@ -118,6 +118,20 @@ export default function VendorRegistrationPage() {
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [brandsError, setBrandsError] = useState('');
 
+  // Someone signed in has already told us who they are, so the form opens
+  // with what we know rather than asking twice. Every field stays editable,
+  // and what is typed is never overwritten: a business address is often not
+  // the address the account was opened with, and that is allowed.
+  useEffect(() => {
+    if (!user) return;
+    setForm((current) => ({
+      ...current,
+      email: current.email || user.email || '',
+      contactPerson: current.contactPerson || user.name || '',
+      mobile: current.mobile || user.phone || '',
+    }));
+  }, [user]);
+
   const loadBrands = useCallback(async () => {
     setBrandsLoading(true);
     setBrandsError('');
