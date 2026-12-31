@@ -10,8 +10,6 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { ConfiguratorAdminService, MAX_REFERENCE_IMAGE_BYTES, MAX_RENDER_BYTES } from './configurator-admin.service';
 import { PriceListService } from './price-list.service';
-import { HomeShowcaseService } from './home-showcase.service';
-import { SaveHomeShowcaseDto } from './dto/home-showcase.dto';
 import { JobQueueService } from './pipeline/job-queue.service';
 import { MAX_MODEL_BYTES } from './discovery/model-discovery.service';
 import { discoverManufacturerPhotos } from './images/manufacturer-photos';
@@ -34,18 +32,7 @@ export class ConfiguratorAdminController {
     private readonly service: ConfiguratorAdminService,
     private readonly jobs: JobQueueService,
     private readonly priceList: PriceListService,
-    private readonly showcase: HomeShowcaseService,
   ) {}
-
-  @Get('showcase')
-  showcasePins() {
-    return this.showcase.pins();
-  }
-
-  @Put('showcase')
-  saveShowcase(@Body() dto: SaveHomeShowcaseDto, @GetUser('id') actorId: string) {
-    return this.showcase.save(dto.values, actorId);
-  }
 
   @Post('vehicles')
   create(@Body() dto: CreateConfiguratorVehicleDto, @GetUser('sub') userId: string) {

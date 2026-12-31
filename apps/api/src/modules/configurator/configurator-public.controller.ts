@@ -1,21 +1,12 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ConfiguratorPublicService } from './configurator-public.service';
-import { HomeShowcaseService } from './home-showcase.service';
 import { SaveConfigurationDto } from './dto/configurator.dto';
 
 @ApiTags('3D Configurator')
 @Controller('configurator')
 export class ConfiguratorPublicController {
-  constructor(
-    private readonly service: ConfiguratorPublicService,
-    private readonly showcase: HomeShowcaseService,
-  ) {}
-
-  @Get('showcase')
-  pins() {
-    return this.showcase.pins();
-  }
+  constructor(private readonly service: ConfiguratorPublicService) {}
 
   @Get('vehicles')
   list(@Query('locationId') locationId?: string) {

@@ -918,15 +918,3 @@ model VendorToken {
 
   @@index([vendorId])
 }
-
-/// Which car represents each body type on the home page.
-/// A Json map of body style to vehicle id, so adding another showcase slot
-/// later needs no migration. Shaped like QuotationSettings and SiteBranding:
-/// one row, id "default".
-model HomeShowcase {
-  id          String   @id @default("default")
-  values      Json
-  version     Int      @default(1)
-  updatedById String
-  updatedAt   DateTime @updatedAt
-}

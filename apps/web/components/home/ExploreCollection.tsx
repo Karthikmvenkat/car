@@ -1,7 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/api-client';
 import { usePublishedVehicles } from '@/lib/use-published-vehicles';
 import { Vehicle } from '@/lib/types';
 
@@ -26,9 +24,10 @@ import { Vehicle } from '@/lib/types';
  * like a listing for that car: the SUV tile was a Tata Punch, and would have
  * become a different car as soon as stock changed.
  *
- * Each mark is a forest body with its glass picked out in lime, the same
- * pairing the wordmark uses, so the row reads as part of the brand rather
- * than as stock clip art. The roofline carries the meaning — upright and
+ * Each is drawn as a line rather than filled in. A solid block of green sat
+ * heavily on a pale page and read as clip art; an outline carries the same
+ * shape at a fraction of the weight, with the brand's lime kept for the
+ * wheel hubs so the row still belongs to the site. The roofline carries the meaning — upright and
  * boxy for an SUV, notched for a sedan, cut short for a hatchback, falling
  * for a coupe, one unbroken box for an MPV — and the glass follows it, so
  * the shapes stay apart from each other at tile size.
@@ -74,14 +73,14 @@ function BodyIcon({ label }: { label: string }) {
       aria-hidden="true"
       className="h-full w-full transition-transform duration-300 group-hover:scale-105"
     >
-      <path d={mark.body} className="fill-forest" />
-      <path d={mark.glass} className="fill-lime" fillRule="evenodd" />
-      {[17, 47].map((cx) => (
-        <g key={cx}>
-          <circle cx={cx} cy="24" r="5.4" className="fill-forest" />
-          <circle cx={cx} cy="24" r="2.3" className="fill-lime" />
-        </g>
-      ))}
+      <g fill="none" strokeLinejoin="round" className="stroke-forest">
+        <path d={mark.body} strokeWidth="1.8" />
+        <path d={mark.glass} strokeWidth="1.45" />
+        <circle cx="17" cy="24" r="4.9" strokeWidth="1.8" className="fill-primary-sand stroke-forest" />
+        <circle cx="47" cy="24" r="4.9" strokeWidth="1.8" className="fill-primary-sand stroke-forest" />
+      </g>
+      <circle cx="17" cy="24" r="1.5" className="fill-lime-500" />
+      <circle cx="47" cy="24" r="1.5" className="fill-lime-500" />
       {label === 'Electric' && (
         <path d="M33 .5 29.75 4.7h2.3L31.3 8l3.3-4.3h-2.3L33 .5Z" className="fill-lime-500" />
       )}
@@ -122,32 +121,12 @@ const GRID_BY_COUNT: Record<number, string> = {
 export function ExploreCollection() {
   const { vehicles } = usePublishedVehicles();
 
-  // Which car an admin chose to stand for each body type. Until this
-  // arrives, and for any type left unpinned, the tile falls back to a car
-  // from the catalogue, so the section never waits on this request.
-  const [pins, setPins] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let active = true;
-    api
-      .get<Record<string, string>>('/configurator/showcase')
-      .then((saved) => {
-        if (active) setPins(saved ?? {});
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-
   // Only the body types the catalogue actually holds. A tile for a kind of
   // car nobody stocks sends people to an empty listing, so it is left out
   // rather than shown as "Coming soon".
   const available = categories
     .map((category) => {
-      const matches = vehicles.filter(category.match);
-      const pinned = matches.find((vehicle) => vehicle.id === pins[category.label]);
-      const shown = pinned ?? matches.find((vehicle) => vehicle.images[0]?.url);
-      return { category, count: matches.length, image: shown?.images[0]?.url };
+      return { category, count: vehicles.filter(category.match).length };
     })
     .filter((entry) => entry.count > 0);
 
@@ -170,27 +149,15 @@ export function ExploreCollection() {
       </div>
 
       <div className={`mt-6 grid gap-3 md:gap-4 ${GRID_BY_COUNT[Math.min(available.length, 6)]}`}>
-        {available.map(({ category, count, image }) => {
+        {available.map(({ category, count }) => {
           return (
             <Link
               key={category.label}
               href={category.href}
               className="group flex flex-col items-center justify-center rounded-2xl border border-primary-border bg-white px-4 py-5 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-moss/60 hover:shadow-lg"
             >
-              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand px-4 py-3 sm:h-24">
-                {image ? (
-                  <img
-                    src={image}
-                    alt=""
-                    loading="lazy"
-                    // Fit the whole car in the frame: cropping to fill cut the
-                    // nose and tail off, which is most of what tells a body
-                    // type apart.
-                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <BodyIcon label={category.label} />
-                )}
+              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand px-4 py-4 sm:h-24 sm:py-5">
+                <BodyIcon label={category.label} />
               </span>
               <span className="mt-3 flex items-center gap-1 text-base font-bold text-primary-text">
                 {category.label}

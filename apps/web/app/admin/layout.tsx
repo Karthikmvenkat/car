@@ -70,7 +70,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: 'layout',
     children: [
       { href: '/admin/content', label: 'Homepage' },
-      { href: '/admin/showcase', label: 'Body Type Photos' },
       { href: '/admin/faqs', label: 'FAQs' },
     ],
   },
