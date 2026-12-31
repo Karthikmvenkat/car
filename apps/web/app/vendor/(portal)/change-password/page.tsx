@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { api } from '@/lib/api-client';
 import { useVendorAuth } from '@/components/vendor/VendorAuthContext';
 import { VField, VNotice, VPageHeader, vBtnPrimary, vCard, vInput } from '@/components/vendor/vendor-ui';
+import { PasswordInput } from '@/components/PasswordInput';
 
 export default function VendorChangePasswordPage() {
   const { token } = useVendorAuth();
@@ -57,16 +58,15 @@ export default function VendorChangePasswordPage() {
     <div>
       <VPageHeader
         title="Change Password"
-        description="Choose a strong password of at least 8 characters. You will use it with your registered email to sign in to the Vendor Portal."
+        description="Choose a strong password of at least 8 characters. You will use it with your registered email to sign in."
       />
 
       <form onSubmit={handleSubmit} noValidate className={`${vCard} max-w-xl space-y-4 p-5 sm:p-6`}>
         {error && <VNotice tone="error">{error}</VNotice>}
         {notice && <VNotice tone="success">{notice}</VNotice>}
         <VField label="Current Password" required>
-          <input
+          <PasswordInput
             className={vInput}
-            type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -74,9 +74,8 @@ export default function VendorChangePasswordPage() {
           />
         </VField>
         <VField label="New Password" required hint="Minimum 8 characters.">
-          <input
+          <PasswordInput
             className={vInput}
-            type="password"
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -84,9 +83,8 @@ export default function VendorChangePasswordPage() {
           />
         </VField>
         <VField label="Confirm New Password" required>
-          <input
+          <PasswordInput
             className={vInput}
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}

@@ -22,13 +22,10 @@ export function VendorAuthFrame({
         aria-hidden="true"
       />
       <div className="relative w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="mb-6 flex items-center gap-3">
           <Link href="/" aria-label="Back to PrimeDrive4U home" className="inline-flex text-white">
             <BrandLogo tone="light" />
           </Link>
-          <span className="rounded-full border border-lime/30 bg-lime/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-lime">
-            Vendor Portal
-          </span>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#101210] p-6 shadow-2xl sm:p-8">
           <h1 className="font-heading text-2xl font-bold text-white">{title}</h1>

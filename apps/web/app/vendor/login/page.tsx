@@ -7,6 +7,7 @@ import { api } from '@/lib/api-client';
 import { clearVendorToken, getVendorToken, saveVendorToken } from '@/lib/vendor-auth';
 import { VendorAuthFrame } from '@/components/vendor/VendorAuthFrame';
 import { VField, VNotice, vBtnPrimary, vInput } from '@/components/vendor/vendor-ui';
+import { PasswordInput } from '@/components/PasswordInput';
 
 export default function VendorLoginPage() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function VendorLoginPage() {
   return (
     <VendorAuthFrame
       title="Vendor Admin Login"
-      subtitle="Sign in to manage your vehicles. Only approved PrimeDrive4U vendors can access the Vendor Portal."
+      subtitle="Sign in to manage your vehicles. Only approved PrimeDrive4U vendors can sign in here."
       footer={
         <>
           Not a vendor yet?{' '}
@@ -88,9 +89,8 @@ export default function VendorLoginPage() {
             />
           </VField>
           <VField label="Password" required>
-            <input
+            <PasswordInput
               className={vInput}
-              type="password"
               autoComplete="current-password"
               placeholder="Your password"
               value={password}

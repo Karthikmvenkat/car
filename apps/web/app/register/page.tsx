@@ -1,13 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '@/contexts/AuthContext';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Only a path on this site, never an absolute URL.
+  const nextRaw = searchParams.get('next') ?? '';
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/';
   const { register, googleAuth } = useAuth();
   const [formData, setFormData] = useState({
     firstName: '',
@@ -75,7 +79,7 @@ export default function RegisterPage() {
     try {
       const name = `${formData.firstName} ${formData.lastName}`.trim();
       await register(name, formData.email, formData.password, formData.phone || undefined);
-      router.push('/');
+      router.push(next);
       router.refresh();
     } catch (error: any) {
       console.error('Registration error:', error);
@@ -93,7 +97,7 @@ export default function RegisterPage() {
 
     try {
       await googleAuth(credentialResponse.credential);
-      router.push('/');
+      router.push(next);
       router.refresh();
     } catch (error: any) {
       setErrors({ submit: error.message || 'Google sign-up failed. Please try again.' });
@@ -356,5 +360,13 @@ export default function RegisterPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="text-center text-primary-muted">Loading...</div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }

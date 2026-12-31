@@ -16,6 +16,10 @@ function SignInForm() {
   const [isLoading, setIsLoading] = useState(false);
 
   const registered = searchParams.get('registered') === 'true';
+  // Only a path on this site, never an absolute URL: an attacker could
+  // otherwise send a signed-in user straight off to their own domain.
+  const nextRaw = searchParams.get('next') ?? '';
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +28,7 @@ function SignInForm() {
 
     try {
       await login(email, password);
-      router.push('/');
+      router.push(next);
       router.refresh();
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
@@ -41,7 +45,7 @@ function SignInForm() {
 
     try {
       await googleAuth(credentialResponse.credential);
-      router.push('/');
+      router.push(next);
       router.refresh();
     } catch (err: any) {
       setError(err.message || 'Google sign-in failed');

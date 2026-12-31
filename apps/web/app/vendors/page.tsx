@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { api } from '@/lib/api-client';
 import { Field, Notice, inputClass } from '@/components/configurator/admin-ui';
 import { StatusBadge } from '@/components/vendor/StatusBadge';
+import { PasswordInput } from '@/components/PasswordInput';
+import { useAuth } from '@/contexts/AuthContext';
 
 type BrandChoice = { id: string; name: string; active?: boolean };
 
@@ -42,6 +44,7 @@ type FormState = typeof EMPTY_FORM;
 type Success = { registrationId: string; status: string; message: string; emailSent: boolean };
 
 export default function VendorRegistrationPage() {
+  const { user, isLoading: authLoading } = useAuth();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [serverError, setServerError] = useState('');
@@ -165,7 +168,7 @@ export default function VendorRegistrationPage() {
             <ol className="mt-6 space-y-2 text-left text-body-sm text-primary-muted">
               <li><span className="font-semibold text-primary-text">1.</span> Our Master Admin team verifies your business details, GST number and the car make you requested.</li>
               <li><span className="font-semibold text-primary-text">2.</span> Once approved, your Vendor Admin login credentials are sent to <span className="font-semibold text-primary-text">{form.email.trim().toLowerCase()}</span>.</li>
-              <li><span className="font-semibold text-primary-text">3.</span> Sign in to the Vendor Portal to add your vehicles for approval.</li>
+              <li><span className="font-semibold text-primary-text">3.</span> Sign in to add your vehicles for approval.</li>
             </ol>
             {!result.emailSent && (
               <div className="mt-5 text-left">
@@ -196,6 +199,25 @@ export default function VendorRegistrationPage() {
           </p>
         </div>
 
+        {authLoading ? (
+          <p className="mt-8 text-center text-body-sm text-primary-muted">Checking your sign-in…</p>
+        ) : !user ? (
+          <div className="mt-8 space-y-4 rounded-2xl border border-primary-border bg-white p-6 text-center shadow-sm sm:p-8">
+            <h2 className="font-heading text-xl font-bold text-primary-text">Sign in to apply</h2>
+            <p className="mx-auto max-w-md text-body-sm text-primary-muted">
+              Vendor applications are tied to a PrimeDrive4U account, so the Master Admin team can reach you about
+              approval and you can track your application. Sign in or create an account, and we will bring you straight
+              back here.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Link href="/signin?next=/vendors" className="btn-primary">Sign In</Link>
+              <Link href="/register?next=/vendors" className="btn-secondary">Create an account</Link>
+            </div>
+            <p className="text-caption text-primary-muted">
+              Already an approved vendor? <Link href="/vendor/login" className="font-semibold text-primary-accent underline">Vendor Admin Login</Link>
+            </p>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6 rounded-2xl border border-primary-border bg-white p-6 shadow-sm sm:p-8">
           {serverError && <Notice tone="error">{serverError}</Notice>}
 
@@ -262,30 +284,20 @@ export default function VendorRegistrationPage() {
             ) : brandOptions.length === 0 ? (
               <Notice tone="warn">No car makes are open for vendor listing right now. Please contact the Master Admin team.</Notice>
             ) : (
-              <div role="radiogroup" aria-label="Car Make You Want to Sell" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                {brandOptions.map((brand) => {
-                  const checked = form.brandId === brand.id;
-                  return (
-                    <label
-                      key={brand.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-body-sm font-medium transition-colors ${
-                        checked
-                          ? 'border-primary-accent bg-primary-surface text-primary-text'
-                          : 'border-primary-border bg-white text-primary-text hover:bg-primary-sand'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="car-make"
-                        className="h-4 w-4 accent-primary-accent"
-                        checked={checked}
-                        onChange={() => toggleBrand(brand.id)}
-                      />
-                      <span className="truncate">{brand.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              <select
+                className={inputClass}
+                aria-label="Car Make You Want to Sell"
+                value={form.brandId}
+                onChange={(e) => toggleBrand(e.target.value)}
+                aria-invalid={!!errors.brandId}
+              >
+                <option value="">Select a car make…</option>
+                {brandOptions.map((brand) => (
+                  <option key={brand.id} value={brand.id}>
+                    {brand.name}
+                  </option>
+                ))}
+              </select>
             )}
             {errors.brandId && <span className="block text-caption text-red-600">{errors.brandId}</span>}
           </fieldset>
@@ -298,7 +310,7 @@ export default function VendorRegistrationPage() {
                 {errors.email && <span className="mt-1 block text-caption text-red-600">{errors.email}</span>}
               </Field>
               <Field label="Create a Password (optional)" hint="Minimum 8 characters. Leave blank and the Master Admin team will send you a secure password setup link on approval.">
-                <input className={inputClass} type="password" value={form.password} maxLength={72} autoComplete="new-password" placeholder="At least 8 characters" onChange={(e) => update('password', e.target.value)} aria-invalid={!!errors.password} />
+                <PasswordInput className={inputClass} buttonClassName="text-primary-muted hover:text-primary-text" value={form.password} maxLength={72} autoComplete="new-password" placeholder="At least 8 characters" onChange={(e) => update('password', e.target.value)} aria-invalid={!!errors.password} />
                 {errors.password && <span className="mt-1 block text-caption text-red-600">{errors.password}</span>}
               </Field>
             </div>
@@ -326,6 +338,7 @@ export default function VendorRegistrationPage() {
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

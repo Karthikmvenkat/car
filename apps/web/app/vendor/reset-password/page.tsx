@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api-client';
 import { VendorAuthFrame } from '@/components/vendor/VendorAuthFrame';
 import { VField, VNotice, vBtnPrimary, vInput } from '@/components/vendor/vendor-ui';
+import { PasswordInput } from '@/components/PasswordInput';
 
 type TokenInfo =
   | { valid: false }
@@ -103,9 +104,8 @@ function ResetPasswordContent() {
           </div>
           {error && <VNotice tone="error">{error}</VNotice>}
           <VField label="New Password" required hint="Minimum 8 characters.">
-            <input
+            <PasswordInput
               className={vInput}
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -113,9 +113,8 @@ function ResetPasswordContent() {
             />
           </VField>
           <VField label="Confirm New Password" required>
-            <input
+            <PasswordInput
               className={vInput}
-              type="password"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

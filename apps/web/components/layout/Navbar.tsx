@@ -89,14 +89,14 @@ export function Navbar() {
           <BrandLogo tone={transparent ? 'light' : 'dark'} />
         </Link>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={active(link.href) ? 'page' : undefined}
               className={cn(
-                'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200',
+                'whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors duration-200 xl:px-4',
                 active(link.href)
                   ? 'bg-lime text-primary-dark shadow-sm'
                   : transparent
@@ -109,11 +109,11 @@ export function Navbar() {
           ))}
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex xl:gap-3">
           <Link
             href="/vendors"
             className={cn(
-              'hidden rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:inline-flex',
+              'hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:inline-flex',
               transparent
                 ? 'text-white/80 hover:bg-white/10 hover:text-white'
                 : 'text-primary-text/75 hover:bg-primary-surface hover:text-primary-accent',
@@ -142,7 +142,7 @@ export function Navbar() {
             <details className="relative">
               <summary
                 className={cn(
-                  'list-none text-sm [&::-webkit-details-marker]:hidden',
+                  'list-none whitespace-nowrap text-sm [&::-webkit-details-marker]:hidden',
                   transparent ? 'btn-outline-light !px-5' : 'btn-primary !px-5',
                 )}
               >
@@ -177,7 +177,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/signin"
-              className={cn('text-sm !px-5', transparent ? 'btn-outline-light' : 'btn-secondary')}
+              className={cn('whitespace-nowrap text-sm !px-5', transparent ? 'btn-outline-light' : 'btn-secondary')}
             >
               Sign In
             </Link>
