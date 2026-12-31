@@ -97,6 +97,11 @@ async function bootstrap() {
       callback(new Error(`CORS: origin ${origin} not allowed`));
     },
     credentials: true,
+    // Downloads name themselves in Content-Disposition. A browser hides that
+    // header from scripts unless it is listed here, so without this an
+    // exported spreadsheet saves under a guessed name instead of the dated
+    // one the API chose.
+    exposedHeaders: ['Content-Disposition'],
   });
 
   // Validation
