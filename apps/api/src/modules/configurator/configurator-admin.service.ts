@@ -8,6 +8,7 @@ import { JobQueueService } from './pipeline/job-queue.service';
 import { PipelineService } from './pipeline/pipeline.service';
 import { ModelDiscoveryService, MAX_MODEL_BYTES, toVehicleQuery } from './discovery/model-discovery.service';
 import { lookupVehicleDetails } from './discovery/vehicle-details-lookup';
+import { canonicalMakeName } from './discovery/canonical-make';
 import { discoverManufacturerPhotos } from './images/manufacturer-photos';
 import { checkGlbHeader } from './gltf/gltf-io';
 import { applyAdminMapping, MaterialMapping } from './gltf/material-classifier';
@@ -790,9 +791,15 @@ export class ConfiguratorAdminService {
   }
 
   private async findOrCreateBrand(name: string) {
-    const slug = slugify(name);
-    const found = await this.prisma.brand.findFirst({ where: { OR: [{ slug }, { name: { equals: name, mode: 'insensitive' } }] } });
-    return found ?? this.prisma.brand.create({ data: { name, slug } });
+    // Store the make under its known spelling, so a brand typed as "tata"
+    // is not published as "tata" and does not drift away from the lookup
+    // tables that fill in its photos and specifications.
+    const canonical = canonicalMakeName(name);
+    const slug = slugify(canonical);
+    const found = await this.prisma.brand.findFirst({
+      where: { OR: [{ slug }, { name: { equals: canonical, mode: 'insensitive' } }] },
+    });
+    return found ?? this.prisma.brand.create({ data: { name: canonical, slug } });
   }
 
   private async findOrCreateModel(brandId: string, name: string, bodyStyle?: string) {
