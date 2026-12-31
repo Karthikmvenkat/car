@@ -182,7 +182,7 @@ export class VendorAccountService {
     return vendor ?? null;
   }
 
-  async register(dto: RegisterVendorDto) {
+  async register(dto: RegisterVendorDto, applicantId?: string) {
     const email = dto.email.trim().toLowerCase();
     const gstNumber = normalizeGst(dto.gstNumber);
     const mobile = normalizeMobile(dto.mobile);
@@ -223,6 +223,9 @@ export class VendorAccountService {
           email,
           status: 'PENDING',
           termsAcceptedAt: new Date(),
+          // Tie the application to the account that sent it, so that coming
+          // back to the page finds it whatever address the form carried.
+          userId: applicantId ?? null,
           requestedPasswordHash: dto.password ? await bcrypt.hash(dto.password, 12) : null,
           requestedBrandIds,
         },

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { VendorAccountService } from './vendor-account.service';
 import { RegisterVendorDto } from './dto/vendor.dto';
@@ -18,7 +19,8 @@ export class VendorsPublicController {
   }
 
   @Post('register')
-  register(@Body() dto: RegisterVendorDto) {
-    return this.accounts.register(dto);
+  @UseGuards(OptionalJwtAuthGuard)
+  register(@Body() dto: RegisterVendorDto, @GetUser('sub') applicantId?: string) {
+    return this.accounts.register(dto, applicantId);
   }
 }

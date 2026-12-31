@@ -187,7 +187,7 @@ export default function VendorRegistrationPage() {
         ...(form.password ? { password: form.password } : {}),
         termsAccepted: true,
       };
-      const response = await api.post<Success>('/vendors/register', payload);
+      const response = await api.post<Success>('/vendors/register', payload, token ?? undefined);
       setResult(response);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (cause) {
