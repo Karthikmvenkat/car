@@ -702,7 +702,9 @@ export class VendorAccountService {
       emailSent: mailResult.sent,
       emailSkipped: !!mailResult.skipped,
       emailError: mailResult.error ?? null,
-      message: 'Vendor approved. Vendor Admin account created and login details sent.',
+      message: mailResult.sent
+        ? 'Vendor approved. Vendor Admin account created and login details sent.'
+        : 'Vendor approved. Vendor Admin account created. The login details did not reach the vendor — share the setup link with them.',
     };
   }
 

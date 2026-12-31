@@ -22,12 +22,18 @@ const BRAND = 'PrimeDrive4U';
 export class VendorMailService {
   private readonly logger = new Logger(VendorMailService.name);
   private readonly transporter: Transporter | null;
+  private readonly apiKey: string | null;
   private readonly from: string;
   private readonly portalBase: string;
 
   constructor(private readonly prisma: PrismaService) {
     this.from = process.env.SMTP_FROM || process.env.MAIL_FROM || `${BRAND} <no-reply@primedrive4u.com>`;
     this.portalBase = (process.env.VENDOR_APP_URL || process.env.FRONTEND_URL || 'http://localhost:3210').replace(/\/$/, '');
+    // Many hosts block outbound SMTP ports; Render blocks 25, 465 and 587 on
+    // its free services, where a send fails as a connection timeout. Brevo
+    // also accepts mail over HTTPS, which nobody blocks, so an API key is
+    // preferred when one is set and SMTP remains the fallback.
+    this.apiKey = process.env.BREVO_API_KEY || null;
     const host = process.env.SMTP_HOST;
     if (host) {
       const port = Number(process.env.SMTP_PORT || 587);
@@ -39,6 +45,30 @@ export class VendorMailService {
       });
     } else {
       this.transporter = null;
+    }
+  }
+
+  /** Splits `Name <a@b.c>` into the pair Brevo's HTTPS API expects. */
+  private sender() {
+    const match = /^\s*(.*?)\s*<\s*([^>]+)\s*>\s*$/.exec(this.from);
+    return match
+      ? { name: match[1] || BRAND, email: match[2] }
+      : { name: BRAND, email: this.from.trim() };
+  }
+
+  /** Hands one message to Brevo over HTTPS. Throws on anything but success. */
+  private async sendOverHttps(to: string, subject: string, html: string, text: string) {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': this.apiKey as string, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: this.sender(), to: [{ email: to }], subject, htmlContent: html, textContent: text }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      // Brevo explains a refusal in the body; without it the status alone
+      // says little, and an unverified sender is the usual cause.
+      throw new Error(`Brevo refused the message (${response.status}): ${detail.slice(0, 300) || 'no detail given'}`);
     }
   }
 
@@ -103,19 +133,24 @@ export class VendorMailService {
   ): Promise<MailResult> {
     const { html, text } = this.layout(heading, paragraphs, action);
     const link = action ? action.url || (action.path ? this.portalPath(action.path) : undefined) : undefined;
-    if (!this.transporter) {
-      this.logger.log(`[email skipped: SMTP not configured] ${template} -> ${to} :: ${subject}`);
+    if (!this.apiKey && !this.transporter) {
+      this.logger.log(`[email skipped: no mail transport configured] ${template} -> ${to} :: ${subject}`);
       await this.audit('vendor.email.skipped', entityId, { template, to, subject, link: link ?? null });
       return { sent: false, skipped: true };
     }
+    const via = this.apiKey ? 'https' : 'smtp';
     try {
-      await this.transporter.sendMail({ from: this.from, to, subject, html, text });
-      await this.audit('vendor.email.sent', entityId, { template, to, subject });
+      if (this.apiKey) {
+        await this.sendOverHttps(to, subject, html, text);
+      } else {
+        await (this.transporter as Transporter).sendMail({ from: this.from, to, subject, html, text });
+      }
+      await this.audit('vendor.email.sent', entityId, { template, to, subject, via });
       return { sent: true };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown mail error';
       this.logger.error(`Email "${template}" to ${to} failed: ${message}`);
-      await this.audit('vendor.email.failed', entityId, { template, to, subject, error: message });
+      await this.audit('vendor.email.failed', entityId, { template, to, subject, via, error: message });
       return { sent: false, error: message };
     }
   }
