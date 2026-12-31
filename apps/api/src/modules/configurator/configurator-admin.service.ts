@@ -240,13 +240,15 @@ export class ConfiguratorAdminService {
       take: 200,
     });
 
-    // Each vendor's standing stock, counted in one query rather than per row.
+    // Standing stock per source, counted in one query rather than per row.
+    // The null group is the Master Admin's own cars, which is why this does
+    // not filter vendorId out: an admin wants to see their stock running
+    // down as much as a vendor's.
     const grouped = await this.prisma.vehicle.groupBy({
       by: ['vendorId'],
-      where: { vendorId: { not: null } },
       _count: { _all: true },
     });
-    const vendorStock = new Map(grouped.map((row) => [row.vendorId, row._count._all]));
+    const stockBySource = new Map(grouped.map((row) => [row.vendorId, row._count._all]));
 
     return vehicles.map((v) => {
       const web = v.assets.find((a) => a.assetType === 'MODEL_3D_WEB');
@@ -260,7 +262,7 @@ export class ConfiguratorAdminService {
         thumbnailIsAi: thumb?.assetType === 'AI_PREVIEW', latestJob: v.assetJobs[0] ?? null, updatedAt: v.updatedAt,
         source: v.vendor ? 'VENDOR' : 'ADMIN',
         vendorId: v.vendorId, vendorName: v.vendor?.businessName ?? null,
-        vendorStockCount: v.vendorId ? vendorStock.get(v.vendorId) ?? 0 : null,
+        stockCount: stockBySource.get(v.vendorId) ?? 0,
         entryMethod: v.entryMethod,
       };
     });

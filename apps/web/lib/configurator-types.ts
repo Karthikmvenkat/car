@@ -66,8 +66,8 @@ export interface AdminVehicleListItem {
   source?: 'ADMIN' | 'VENDOR';
   vendorId?: string | null;
   vendorName?: string | null;
-  /** That vendor's whole stock, so a row reads in context. */
-  vendorStockCount?: number | null;
+  /** Whoever listed this car, how many they have standing. */
+  stockCount?: number | null;
   /** How it reached the catalogue. Null for cars added before this was kept. */
   entryMethod?: 'MANUAL' | 'SPREADSHEET' | null;
   thumbnailUrl: string | null;

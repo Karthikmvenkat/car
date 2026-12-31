@@ -11,6 +11,19 @@ import { ExportButton } from '@/components/admin/ExportButton';
 
 const isDraft = (v: AdminVehicleListItem) => v.publicationStatus === 'UNPUBLISHED';
 
+/**
+ * Stock is called low under five cars and healthy at five or more, shown in
+ * red and green. The number is always written out beside the colour, because
+ * colour alone is no use to anyone who cannot distinguish the two.
+ */
+const LOW_STOCK_THRESHOLD = 5;
+
+function stockTone(count: number) {
+  return count < LOW_STOCK_THRESHOLD
+    ? 'font-bold text-red-600'
+    : 'font-bold text-green-700';
+}
+
 export default function AdminVehiclesPage() {
   const { token, user } = useAuth();
   const [vehicles, setVehicles] = useState<AdminVehicleListItem[] | null>(null);
@@ -201,20 +214,23 @@ export default function AdminVehiclesPage() {
                   </td>
                   <td className="px-4 py-3 text-caption">
                     {v.source === 'VENDOR' ? (
-                      <>
-                        <Link
-                          href={`/admin/vendors/detail?id=${encodeURIComponent(v.vendorId ?? '')}`}
-                          className="font-medium text-primary-accent hover:underline"
-                        >
-                          {v.vendorName}
-                        </Link>
-                        <p className="text-primary-muted">
-                          Vendor
-                          {typeof v.vendorStockCount === 'number' && ` · ${v.vendorStockCount} car${v.vendorStockCount === 1 ? '' : 's'} in stock`}
-                        </p>
-                      </>
+                      <Link
+                        href={`/admin/vendors/detail?id=${encodeURIComponent(v.vendorId ?? '')}`}
+                        className="font-medium text-primary-accent hover:underline"
+                      >
+                        {v.vendorName}
+                      </Link>
                     ) : (
                       <p className="font-medium text-primary-text">Master Admin</p>
+                    )}
+                    {typeof v.stockCount === 'number' && (
+                      <p className="text-primary-muted">
+                        {v.source === 'VENDOR' ? 'Vendor · ' : ''}
+                        <span className={stockTone(v.stockCount)}>
+                          {v.stockCount} car{v.stockCount === 1 ? '' : 's'}
+                        </span>{' '}
+                        in stock
+                      </p>
                     )}
                     {v.entryMethod && (
                       <span className="mt-1 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-primary-muted">
