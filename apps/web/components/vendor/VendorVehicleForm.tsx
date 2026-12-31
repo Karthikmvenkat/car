@@ -334,7 +334,19 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
       // saved is what they were shown.
       ...(Object.keys(autoSpecs).length ? { specifications: autoSpecs } : {}),
       ...(autoFeatures.length ? { features: autoFeatures } : {}),
-      ...(chosenColour?.previewHex ? { colourHex: chosenColour.previewHex } : {}),
+      // Every colour the lookup found, each with its photograph, exactly as
+      // the Master Admin's Add Vehicle sends them. Sending only the chosen
+      // one would leave the car with a single swatch and no gallery.
+      ...(autoColours.length
+        ? {
+            colours: autoColours.slice(0, 24).map((item) => ({
+              name: item.name,
+              previewHex: item.previewHex,
+              finish: item.finish ?? 'metallic',
+              ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
+            })),
+          }
+        : {}),
       ...(chosenColour?.imageUrl ? { photoUrls: [chosenColour.imageUrl] } : {}),
     };
     try {
@@ -517,7 +529,8 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
             {autoColours.length > 0 ? (
               <>
                 <p className="mt-1 text-xs leading-5 text-white/45">
-                  Pick a colour to use its official photograph. You can still upload your own photos below — yours come first.
+                  All {autoColours.length} colours are saved with the car, each with its own photograph, so buyers can switch
+                  between them. Pick the one you actually have — it shows first. You can still upload your own photos below.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {autoColours.map((item) => {

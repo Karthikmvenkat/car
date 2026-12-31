@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../configurator/storage/storage.service';
 import { sniffImage } from '../configurator/security/file-sniff';
+import { buildRenderingParameters } from '../configurator/colours/colour-presets';
 import {
   VENDOR_VEHICLE_OPTIONS,
   compactRegistration,
@@ -143,6 +144,49 @@ export class VendorVehiclesService {
   }
 
   /**
+   * Colour rows for a new vendor car, in the shape the rest of the site
+   * expects. A colour's photograph lives in renderingParameters.imageUrl —
+   * the same place the Master Admin's Add Vehicle puts it — because that is
+   * where the configurator and the publish check look for it. A colour row
+   * written any other way shows as a bare swatch with no picture.
+   *
+   * The vendor's own colour comes first so the listing opens on the car they
+   * actually have. With no manufacturer colours we keep the old grey
+   * placeholder, so a hand-typed listing behaves as it always did.
+   */
+  private static colourRows(
+    chosen: string,
+    found: { name: string; previewHex: string; finish?: string; imageUrl?: string }[],
+  ) {
+    const rows = found
+      .filter((colour) => colour.name?.trim())
+      .slice(0, 24)
+      .map((colour) => {
+        const finish = colour.finish ?? 'metallic';
+        return {
+          name: colour.name.trim(),
+          previewHex: colour.previewHex.toLowerCase(),
+          finish,
+          renderingParameters: {
+            ...buildRenderingParameters(colour.previewHex, finish),
+            finish,
+            ...(colour.imageUrl ? { imageUrl: colour.imageUrl } : {}),
+          } as unknown as Prisma.InputJsonValue,
+        };
+      });
+
+    if (!rows.length) {
+      return [{ name: chosen, previewHex: '#9CA3AF', finish: 'metallic', sortOrder: 0 }];
+    }
+
+    // Put the vendor's colour first; if the lookup did not list it, add it.
+    const wanted = chosen.trim().toLowerCase();
+    const mine = rows.findIndex((row) => row.name.toLowerCase() === wanted);
+    const ordered = mine >= 0 ? [rows[mine], ...rows.filter((_, i) => i !== mine)] : rows;
+    return ordered.map((row, index) => ({ ...row, sortOrder: index }));
+  }
+
+  /**
    * What the portal's auto-fill found. Every field is optional: a listing
    * typed in by hand is still a valid listing, so nothing here may be
    * required, and nothing here is trusted to decide whether a car publishes.
@@ -151,7 +195,11 @@ export class VendorVehiclesService {
     vendorId: string,
     value: NormalizedVehicle,
     imageUrls: string[],
-    auto: { specifications?: Record<string, string>; features?: string[]; colourHex?: string } = {},
+    auto: {
+      specifications?: Record<string, string>;
+      features?: string[];
+      colours?: { name: string; previewHex: string; finish?: string; imageUrl?: string }[];
+    } = {},
   ) {
     const slug = await this.uniqueSlug(`${value.brandName} ${value.modelName} ${value.year} ${value.variant}`);
     return this.prisma.vehicle.create({
@@ -186,17 +234,12 @@ export class VendorVehiclesService {
         ...(auto.features?.length
           ? { features: { create: auto.features.map((name) => ({ name })) } }
           : {}),
-        // The manufacturer swatch when the lookup found one, and the old grey
-        // placeholder when it did not — that placeholder is what keeps the
-        // admin publish guard satisfied, so it stays as the fallback.
-        colours: {
-          create: [{
-            name: value.colour,
-            previewHex: auto.colourHex ?? '#9CA3AF',
-            finish: 'metallic',
-            sortOrder: 0,
-          }],
-        },
+        // Manufacturer colours when the lookup found them, each with its photo
+        // in renderingParameters — the one place the rest of the site looks for
+        // a colour photograph. The vendor's own colour sorts first. When the
+        // lookup found nothing we fall back to the old grey placeholder, which
+        // is what keeps the admin publish guard satisfied.
+        colours: { create: VendorVehiclesService.colourRows(value.colour, auto.colours ?? []) },
         ...(imageUrls.length
           ? {
               images: {
@@ -248,7 +291,7 @@ export class VendorVehiclesService {
     const created = await this.createVehicleRecord(vendor.id, value, dto.photoUrls ?? [], {
       specifications: dto.specifications,
       features: dto.features,
-      colourHex: dto.colourHex,
+      colours: dto.colours,
     });
     await this.audit(userId, 'vendor.vehicle.submitted', created.id, { slug: created.slug, registrationNumber: value.registrationNumber });
     await this.mail.sendVehicleSubmitted(vendor, created, 1);

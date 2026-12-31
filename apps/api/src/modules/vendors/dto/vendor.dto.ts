@@ -11,6 +11,7 @@ import {
   IsInt,
   IsObject,
   IsUrl,
+  ValidateNested,
   IsOptional,
   IsString,
   Matches,
@@ -139,6 +140,17 @@ export class VendorUpdateProfileDto {
   @IsOptional() @IsString() @Matches(MOBILE_REGEX, { message: 'Enter a valid 10-digit Indian mobile number.' }) mobile?: string;
 }
 
+export class VendorColourDto {
+  @Transform(trim) @IsString() @MinLength(1) @MaxLength(60) name: string;
+
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Colour code must look like #1A2B3C.' })
+  previewHex: string;
+
+  @IsOptional() @IsIn(['solid', 'metallic', 'pearl', 'matte']) finish?: string;
+
+  @IsOptional() @IsUrl({ protocols: ['https'], require_protocol: true }) imageUrl?: string;
+}
+
 export class CreateVendorVehicleDto {
   @IsString() @MinLength(1) @MaxLength(100) brandId: string;
   @IsString() @MinLength(1) @MaxLength(100) modelId: string;
@@ -180,9 +192,13 @@ export class CreateVendorVehicleDto {
   @IsOptional() @IsArray() @ArrayMaxSize(80) @IsString({ each: true }) @MaxLength(120, { each: true })
   features?: string[];
 
-  /** Manufacturer swatch for the chosen colour, so listings are not all grey. */
-  @IsOptional() @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Colour code must look like #1A2B3C.' })
-  colourHex?: string;
+  /**
+   * Manufacturer colours found by the lookup, as the Master Admin's Add
+   * Vehicle sends them. Each carries its own photograph, which is what makes
+   * a car display in photo mode rather than as a bare swatch.
+   */
+  @IsOptional() @IsArray() @ArrayMaxSize(24) @ValidateNested({ each: true }) @Type(() => VendorColourDto)
+  colours?: VendorColourDto[];
 
   /** Manufacturer photographs found by the lookup, newest first. */
   @IsOptional() @IsArray() @ArrayMaxSize(12) @IsUrl({}, { each: true })
