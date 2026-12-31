@@ -233,6 +233,23 @@ export class VendorMailService {
     );
   }
 
+  /** Their last available car has gone. Said plainly, with the way back in. */
+  async sendStockEmpty(vendor: VendorLike): Promise<MailResult> {
+    return this.deliver(
+      'vendor.stock.empty',
+      vendor.id,
+      vendor.email,
+      'Your PrimeDrive4U stock list is empty',
+      'No cars are showing for your dealership',
+      [
+        `Hello ${vendor.contactPerson || vendor.businessName},`,
+        'You have no cars available on PrimeDrive4U at the moment, so buyers cannot see your dealership in the listings.',
+        'Add your latest stock, or mark an existing car available again, to appear in search results.',
+      ],
+      { label: 'Add a vehicle', url: `${this.portalBase}/vendor/vehicles/new` },
+    );
+  }
+
   async sendVehicleApproved(vendor: VendorLike, vehicle: VehicleLike): Promise<MailResult> {
     const label = `${vehicle.year ?? ''} ${vehicle.variant || 'vehicle'}${vehicle.registrationNumber ? ` (${vehicle.registrationNumber})` : ''}`.trim();
     return this.deliver(

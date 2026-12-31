@@ -93,15 +93,32 @@ export class VehiclesService {
   }
 
   async findAll() {
-    return this.prisma.vehicle.findMany({
+    const vehicles = await this.prisma.vehicle.findMany({
       include: {
         brand: true,
         model: true,
         images: { orderBy: { order: 'asc' }, take: 1 },
         location: true,
+        // Who put this car here. Null means the Master Admin did.
+        vendor: { select: { id: true, businessName: true, status: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    // How much stock each vendor has standing, counted once rather than per
+    // row, so the inventory can show "3 of 12 from this vendor" without a
+    // query for every line.
+    const grouped = await this.prisma.vehicle.groupBy({
+      by: ['vendorId'],
+      where: { vendorId: { not: null } },
+      _count: { _all: true },
+    });
+    const stock = new Map(grouped.map((row) => [row.vendorId, row._count._all]));
+
+    return vehicles.map((vehicle) => ({
+      ...vehicle,
+      vendorStockCount: vehicle.vendorId ? stock.get(vehicle.vendorId) ?? 0 : null,
+    }));
   }
 
   async findBySlug(slug: string) {
@@ -140,6 +157,8 @@ export class VehiclesService {
 
     return this.prisma.vehicle.create({
       data: {
+        // Created through the admin vehicles API, one car at a time.
+        entryMethod: 'MANUAL',
         slug,
         year: dto.year,
         condition: dto.condition ?? 'NEW',

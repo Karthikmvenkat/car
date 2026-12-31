@@ -200,6 +200,7 @@ export class VendorVehiclesService {
       features?: string[];
       colours?: { name: string; previewHex: string; finish?: string; imageUrl?: string }[];
     } = {},
+    entryMethod: 'MANUAL' | 'SPREADSHEET' = 'MANUAL',
   ) {
     const slug = await this.uniqueSlug(`${value.brandName} ${value.modelName} ${value.year} ${value.variant}`);
     return this.prisma.vehicle.create({
@@ -223,6 +224,7 @@ export class VendorVehiclesService {
         publicationStatus: 'UNPUBLISHED',
         assetStatus: 'DRAFT',
         vendorId,
+        entryMethod,
         vendorApprovalStatus: 'PENDING',
         vendorSubmittedAt: new Date(),
         vendorAvailable: value.availability,
@@ -375,6 +377,8 @@ export class VendorVehiclesService {
       slug: existing.slug,
       registrationNumber: value.registrationNumber,
     });
+    // An edit returns the car to PENDING, so this can empty the stock too.
+    await this.notifyIfStockEmpty(vendor.id);
     return this.getVehicle(userId, id);
   }
 
@@ -400,7 +404,58 @@ export class VendorVehiclesService {
       if (image.storageKey) await this.storage.remove(image.storageKey);
     }
     await this.audit(userId, 'vendor.vehicle.deleted', id, { slug: vehicle.slug });
+    await this.notifyIfStockEmpty(vendor.id);
     return { deleted: true };
+  }
+
+  /**
+   * Tell a vendor when their stock has run out.
+   *
+   * "Out of stock" means no car of theirs is both approved and marked
+   * available, which is exactly the condition under which buyers stop
+   * seeing them. Called after anything that can take the last one away.
+   *
+   * A vendor is told once per empty spell: if an unread notice is already
+   * waiting, no second one is written, so clearing five cars in a row does
+   * not send five emails. Neither the notification nor the email may break
+   * the action that triggered it — a delete that worked must not fail
+   * because a mail server did.
+   */
+  private async notifyIfStockEmpty(vendorId: string) {
+    try {
+      const remaining = await this.prisma.vehicle.count({
+        where: { vendorId, vendorApprovalStatus: 'APPROVED', vendorAvailable: true },
+      });
+      if (remaining > 0) return;
+
+      const vendor = await this.prisma.vendor.findUnique({ where: { id: vendorId } });
+      if (!vendor) return;
+
+      const pending = await this.prisma.notification.findFirst({
+        where: { userId: vendor.userId ?? undefined, type: 'vendor.stock.empty', read: false },
+      });
+      if (pending) return;
+
+      const waiting = await this.prisma.vehicle.count({
+        where: { vendorId, vendorApprovalStatus: 'PENDING' },
+      });
+
+      await this.prisma.notification.create({
+        data: {
+          userId: vendor.userId ?? null,
+          type: 'vendor.stock.empty',
+          title: 'Your stock list is empty',
+          message: waiting
+            ? `No cars of yours are live. ${waiting} ${waiting === 1 ? 'is' : 'are'} awaiting Master Admin approval. Add more stock or update what you have.`
+            : 'No cars of yours are live on PrimeDrive4U. Add your stock, or mark a car available again, so buyers can find you.',
+          metadata: { vendorId, awaitingApproval: waiting },
+        },
+      });
+
+      await this.mail.sendStockEmpty(vendor);
+    } catch {
+      // Never let a reminder break the action that prompted it.
+    }
   }
 
   // ── Portal: vehicle images ───────────────────────────────────────────────
@@ -599,7 +654,8 @@ export class VendorVehiclesService {
         continue;
       }
       try {
-        const created = await this.createVehicleRecord(vendor.id, value, value.imageUrls);
+        // Came out of an uploaded workbook, not a form.
+        const created = await this.createVehicleRecord(vendor.id, value, value.imageUrls, {}, 'SPREADSHEET');
         registeredNumbers.set(key, created.id);
         seenInFile.set(key, rowNumber);
         vehicleIds.push(created.id);

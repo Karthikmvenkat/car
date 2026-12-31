@@ -70,6 +70,8 @@ export class ConfiguratorAdminService {
 
     const vehicle = await this.prisma.vehicle.create({
       data: {
+        // Typed into Add Vehicle by an admin.
+        entryMethod: 'MANUAL',
         slug,
         brandId: brand.id,
         locationId: locationIds[0] ?? null,
@@ -184,6 +186,8 @@ export class ConfiguratorAdminService {
     const publish = opts.publish ?? false;
     const vehicle = await this.prisma.vehicle.create({
       data: {
+        // Built from a row of the dealer price sheet.
+        entryMethod: 'SPREADSHEET',
         slug,
         brandId: brand.id,
         locationId: null,
@@ -229,10 +233,21 @@ export class ConfiguratorAdminService {
           orderBy: { createdAt: 'desc' },
         },
         _count: { select: { colours: true } },
+        // Who listed this car. Null is the Master Admin's own stock.
+        vendor: { select: { id: true, businessName: true } },
       },
       orderBy: { updatedAt: 'desc' },
       take: 200,
     });
+
+    // Each vendor's standing stock, counted in one query rather than per row.
+    const grouped = await this.prisma.vehicle.groupBy({
+      by: ['vendorId'],
+      where: { vendorId: { not: null } },
+      _count: { _all: true },
+    });
+    const vendorStock = new Map(grouped.map((row) => [row.vendorId, row._count._all]));
+
     return vehicles.map((v) => {
       const web = v.assets.find((a) => a.assetType === 'MODEL_3D_WEB');
       const thumb = v.assets.find((a) => a.assetType === 'THUMBNAIL') || v.assets.find((a) => a.assetType === 'AI_PREVIEW');
@@ -243,6 +258,10 @@ export class ConfiguratorAdminService {
         fuelType: v.fuelType, price: v.price, currency: v.currency, vehicleStatus: v.status, createdAt: v.createdAt,
         identity: web?.identityVerificationStatus ?? null, thumbnailUrl: thumb?.assetUrl ?? thumb?.previewUrl ?? null,
         thumbnailIsAi: thumb?.assetType === 'AI_PREVIEW', latestJob: v.assetJobs[0] ?? null, updatedAt: v.updatedAt,
+        source: v.vendor ? 'VENDOR' : 'ADMIN',
+        vendorId: v.vendorId, vendorName: v.vendor?.businessName ?? null,
+        vendorStockCount: v.vendorId ? vendorStock.get(v.vendorId) ?? 0 : null,
+        entryMethod: v.entryMethod,
       };
     });
   }

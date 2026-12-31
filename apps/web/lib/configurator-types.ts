@@ -62,6 +62,14 @@ export interface AdminVehicleListItem {
   market: string | null;
   publicationStatus: 'PUBLISHED' | 'UNPUBLISHED';
   colourCount: number;
+  /** Who listed the car: the Master Admin, or one of the vendors. */
+  source?: 'ADMIN' | 'VENDOR';
+  vendorId?: string | null;
+  vendorName?: string | null;
+  /** That vendor's whole stock, so a row reads in context. */
+  vendorStockCount?: number | null;
+  /** How it reached the catalogue. Null for cars added before this was kept. */
+  entryMethod?: 'MANUAL' | 'SPREADSHEET' | null;
   thumbnailUrl: string | null;
   thumbnailIsAi: boolean;
   updatedAt: string;

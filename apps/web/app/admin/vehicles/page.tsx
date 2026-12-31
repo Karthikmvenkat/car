@@ -155,6 +155,7 @@ export default function AdminVehiclesPage() {
                   </th>
                 )}
                 <th className="text-left px-4 py-3 font-medium">Vehicle</th>
+                <th className="text-left px-4 py-3 font-medium">Added by</th>
                 <th className="text-left px-4 py-3 font-medium">Site</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -162,7 +163,7 @@ export default function AdminVehiclesPage() {
             <tbody className="divide-y divide-gray-100">
               {vehicles && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={manageAllowed ? 4 : 3} className="px-4 py-10 text-center text-primary-muted">
+                  <td colSpan={manageAllowed ? 5 : 4} className="px-4 py-10 text-center text-primary-muted">
                     No vehicles yet. <Link href="/admin/vehicles/new" className="underline">Add the first one</Link>.
                   </td>
                 </tr>
@@ -197,6 +198,29 @@ export default function AdminVehiclesPage() {
                         <p className="text-caption text-primary-muted">{[v.variant, v.market, `${v.colourCount} colours`].filter(Boolean).join(' · ')}</p>
                       </div>
                     </div>
+                  </td>
+                  <td className="px-4 py-3 text-caption">
+                    {v.source === 'VENDOR' ? (
+                      <>
+                        <Link
+                          href={`/admin/vendors/detail?id=${encodeURIComponent(v.vendorId ?? '')}`}
+                          className="font-medium text-primary-accent hover:underline"
+                        >
+                          {v.vendorName}
+                        </Link>
+                        <p className="text-primary-muted">
+                          Vendor
+                          {typeof v.vendorStockCount === 'number' && ` · ${v.vendorStockCount} car${v.vendorStockCount === 1 ? '' : 's'} in stock`}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="font-medium text-primary-text">Master Admin</p>
+                    )}
+                    {v.entryMethod && (
+                      <span className="mt-1 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-primary-muted">
+                        {v.entryMethod === 'SPREADSHEET' ? 'Excel upload' : 'Added by hand'}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-caption">
                     {v.publicationStatus === 'PUBLISHED' ? (

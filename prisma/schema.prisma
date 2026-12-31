@@ -341,6 +341,12 @@ model Vehicle {
   registrationNumber   String?
   seatingCapacity      Int?
 
+  // How this car reached the catalogue: typed into a form, or read from an
+  // uploaded spreadsheet. Nullable because every car that existed before
+  // this was recorded has no honest answer, and guessing one would be worse
+  // than showing the inventory an empty cell.
+  entryMethod          VehicleEntryMethod?
+
   brand         Brand            @relation(fields: [brandId], references: [id])
   vendor        Vendor?          @relation(fields: [vendorId], references: [id])
   model         Model            @relation(fields: [modelId], references: [id])
@@ -820,6 +826,11 @@ model Notification {
 // ============================================
 // VENDOR MANAGEMENT
 // ============================================
+
+enum VehicleEntryMethod {
+  MANUAL
+  SPREADSHEET
+}
 
 enum VendorStatus {
   PENDING

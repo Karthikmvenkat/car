@@ -142,6 +142,39 @@ export class VendorVerificationService {
     return this.detail(id);
   }
 
+  /**
+   * The Master Admin taking a car down can leave a vendor with nothing
+   * showing, so the same reminder is sent as when a vendor clears their own
+   * stock. It must never break the review it follows.
+   */
+  private async notifyVendorIfStockEmpty(vendorId: string | null | undefined) {
+    if (!vendorId) return;
+    try {
+      const remaining = await this.prisma.vehicle.count({
+        where: { vendorId, vendorApprovalStatus: 'APPROVED', vendorAvailable: true },
+      });
+      if (remaining > 0) return;
+      const vendor = await this.prisma.vendor.findUnique({ where: { id: vendorId } });
+      if (!vendor) return;
+      const pending = await this.prisma.notification.findFirst({
+        where: { userId: vendor.userId ?? undefined, type: 'vendor.stock.empty', read: false },
+      });
+      if (pending) return;
+      await this.prisma.notification.create({
+        data: {
+          userId: vendor.userId ?? null,
+          type: 'vendor.stock.empty',
+          title: 'Your stock list is empty',
+          message: 'No cars of yours are live on PrimeDrive4U. Add your stock, or update an existing car, so buyers can find you.',
+          metadata: { vendorId },
+        },
+      });
+      await this.mail.sendStockEmpty(vendor);
+    } catch {
+      // A reminder must never break a review decision.
+    }
+  }
+
   async approve(id: string, actorId: string, note?: string) {
     const vehicle = await this.requireVehicle(id);
     if (vehicle.vendorApprovalStatus === 'APPROVED') {
@@ -195,6 +228,8 @@ export class VendorVerificationService {
       },
     });
     await this.audit(actorId, 'vendor.vehicle.rejected', id, { reason: note });
+    // Taking this car down may have left the vendor with nothing live.
+    await this.notifyVendorIfStockEmpty(vehicle.vendorId);
     const mailResult = await this.mail.sendVehicleRejected(vehicle.vendor, {
       id: vehicle.id,
       slug: vehicle.slug,
