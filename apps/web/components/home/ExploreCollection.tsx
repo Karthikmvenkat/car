@@ -17,38 +17,71 @@ import { Vehicle } from '@/lib/types';
  * Drawn on a 64x28 canvas with wheels at x=17 and x=47 so the set shares a
  * stance and reads as one family.
  */
-const BODY_SHAPES: Record<string, string> = {
-  // Tall and upright: a long flat roof high above a deep body.
-  SUV: 'M3 24V16.6q0-1.5 2-1.8l8-.8 5-9.2Q18.8 3.4 20.6 3.4h24.8q1.9 0 2.8 1.5l4.6 9.4 7 .9q2 .4 2 1.8V24Z',
-  // Three boxes: bonnet, a cabin set back, then a boot deck.
-  Sedan: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
-  // Short and chopped: the roof runs late, then the tail falls away at once.
-  Hatchback: 'M5 24v-6.3q0-1.5 2.1-1.8l7.4-.8 6.3-7.3q1.1-1.2 2.8-1.2h18.6q1.9 0 3 1.3l6.2 7.8 5.6.7q2 .3 2 1.7V24Z',
-  // Low and long: a short roof falling all the way to the rear.
-  Coupe: 'M2 24v-5.1q0-1.5 2-1.9l13-2.2 9.4-5.9q1.3-.9 3-.9h7.2q2.1 0 3.6 1.3L54 16.6l6.5 1.1q1.9.4 1.9 1.7V24Z',
-  // One box: the screen carries straight into a roof that runs to the back.
-  MPV: 'M3 24v-8.2q0-1.5 2-1.8l6-.8 6.4-9.6Q18.4 2.2 20.2 2.2h26q2 0 2.8 1.6l3.1 9.6 7 1q1.9.3 1.9 1.7V24Z',
-  Electric: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
+/**
+ * Side-profile marks, one per body type, drawn in the PrimeDrive4U palette.
+ *
+ * A photograph of whichever car happened to be in stock made every tile look
+ * like a listing for that car: the SUV tile was a Tata Punch, and would have
+ * become a different car as soon as stock changed.
+ *
+ * Each mark is a forest body with its glass picked out in lime, the same
+ * pairing the wordmark uses, so the row reads as part of the brand rather
+ * than as stock clip art. The roofline carries the meaning — upright and
+ * boxy for an SUV, notched for a sedan, cut short for a hatchback, falling
+ * for a coupe, one unbroken box for an MPV — and the glass follows it, so
+ * the shapes stay apart from each other at tile size.
+ *
+ * Drawn on a 64x31 canvas with wheels at x=17 and x=47 so the set shares a
+ * stance.
+ */
+type BodyMark = { body: string; glass: string };
+
+const BODY_SHAPES: Record<string, BodyMark> = {
+  SUV: {
+    body: 'M3 24V16.6q0-1.5 2-1.8l8-.8 5-9.2Q18.8 3.4 20.6 3.4h24.8q1.9 0 2.8 1.5l4.6 9.4 7 .9q2 .4 2 1.8V24Z',
+    glass: 'M21.2 5.4H31v7.2H18.9ZM33 5.4h11.8l3.4 7.2H33Z',
+  },
+  Sedan: {
+    body: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
+    glass: 'M26.6 11h5.2v4.5H21.6ZM33.6 11h4.8l5.2 4.5H33.6Z',
+  },
+  Hatchback: {
+    body: 'M5 24v-6.3q0-1.5 2.1-1.8l7.4-.8 6.3-7.3q1.1-1.2 2.8-1.2h18.6q1.9 0 3 1.3l6.2 7.8 5.6.7q2 .3 2 1.7V24Z',
+    glass: 'M25.6 9.3h6.4v5.4H21.5ZM34 9.3h7.4l4.3 5.4H34Z',
+  },
+  Coupe: {
+    body: 'M2 24v-5.1q0-1.5 2-1.9l13-2.2 9.4-5.9q1.3-.9 3-.9h7.2q2.1 0 3.6 1.3L54 16.6l6.5 1.1q1.9.4 1.9 1.7V24Z',
+    glass: 'M28.8 11h4v4.2h-8.4ZM34.6 11h2.2l9 4.2H34.6Z',
+  },
+  MPV: {
+    body: 'M3 24v-8.2q0-1.5 2-1.8l6-.8 6.4-9.6Q18.4 2.2 20.2 2.2h26q2 0 2.8 1.6l3.1 9.6 7 1q1.9.3 1.9 1.7V24Z',
+    glass: 'M21 4.3h8.6v8H17.4ZM31.8 4.3h13.8l2.5 8H31.8Z',
+  },
+  Electric: {
+    body: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
+    glass: 'M26.6 11h5.2v4.5H21.6ZM33.6 11h4.8l5.2 4.5H33.6Z',
+  },
 };
 
 function BodyIcon({ label }: { label: string }) {
-  const shape = BODY_SHAPES[label] ?? BODY_SHAPES.Sedan;
+  const mark = BODY_SHAPES[label] ?? BODY_SHAPES.Sedan;
   return (
     <svg
       viewBox="0 0 64 31"
       role="img"
       aria-hidden="true"
-      className="h-full w-full text-forest transition-transform duration-300 group-hover:scale-105"
+      className="h-full w-full transition-transform duration-300 group-hover:scale-105"
     >
-      <path d={shape} fill="currentColor" />
+      <path d={mark.body} className="fill-forest" />
+      <path d={mark.glass} className="fill-lime" fillRule="evenodd" />
       {[17, 47].map((cx) => (
         <g key={cx}>
-          <circle cx={cx} cy="24" r="5.4" fill="currentColor" />
-          <circle cx={cx} cy="24" r="2.3" className="fill-primary-sand" />
+          <circle cx={cx} cy="24" r="5.4" className="fill-forest" />
+          <circle cx={cx} cy="24" r="2.3" className="fill-lime" />
         </g>
       ))}
       {label === 'Electric' && (
-        <path d="M33 .5 29.75 4.7h2.3L31.3 8l3.3-4.3h-2.3L33 .5Z" className="fill-primary-accent" />
+        <path d="M33 .5 29.75 4.7h2.3L31.3 8l3.3-4.3h-2.3L33 .5Z" className="fill-lime-500" />
       )}
     </svg>
   );
