@@ -32,7 +32,12 @@ model VehicleBrandSelection {
 // One row per variant from a dealer price-list sheet. Feeds both the vehicle
 // catalog (bulk add/sync) and quotation auto-fill.
 model PriceListRow {
-  id               String   @id @default(uuid())
+  // The column is a native Postgres uuid filled by gen_random_uuid(), and has
+  // been since the table was made. Describing it as a plain string with an
+  // application-side default left the schema disagreeing with the database,
+  // and the next `prisma db push` would have offered to rewrite this primary
+  // key on live price data to settle the argument. The database was right.
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   make             String
   model            String
   variant          String
