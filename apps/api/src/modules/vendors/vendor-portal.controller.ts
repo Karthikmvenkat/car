@@ -10,6 +10,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { VendorAccountService } from './vendor-account.service';
 import { VendorVehiclesService } from './vendor-vehicles.service';
+import { PriceListService } from '../configurator/price-list.service';
 import {
   BulkCommitDto,
   CreateVendorVehicleDto,
@@ -30,6 +31,7 @@ export class VendorPortalController {
   constructor(
     private readonly account: VendorAccountService,
     private readonly vehicles: VendorVehiclesService,
+    private readonly priceList: PriceListService,
   ) {}
 
   // ── Profile & password ──
@@ -79,6 +81,33 @@ export class VendorPortalController {
   @Post('vehicles/import/commit')
   bulkCommit(@GetUser('sub') userId: string, @Body() dto: BulkCommitDto) {
     return this.vehicles.bulkCommit(userId, dto.rows);
+  }
+
+  // ── Portal: dealer price list ────────────────────────────────────────────
+  //
+  // The same 22-column sheet the Master Admin uses, and the same importer.
+  // Two things differ for a vendor: rows are limited to the makes enabled on
+  // their account, and vehicles are never synced, so an upload here cannot
+  // create or publish a car on the website. Listings still go through the
+  // vendor vehicle flow and Master Admin approval.
+
+  @Get('price-list/template')
+  @Header('Cache-Control', 'private, no-store')
+  async priceListTemplate() {
+    const buffer = await this.priceList.template();
+    return new StreamableFile(buffer, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: 'attachment; filename="primedrive-price-list-template.xlsx"',
+    });
+  }
+
+  @Post('price-list/import')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_VENDOR_EXCEL_BYTES, files: 1 } }))
+  async priceListImport(@GetUser('sub') userId: string, @UploadedFile() file: Express.Multer.File) {
+    const vendor = await this.vehicles.requireVendor(userId);
+    const brands = await this.vehicles.brandsForVendor(vendor.id);
+    return this.priceList.import(file, { syncVehicles: false, allowedMakes: brands.map((brand) => brand.name) }, userId);
   }
 
   @Post('vehicles')

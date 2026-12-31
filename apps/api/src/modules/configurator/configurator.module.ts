@@ -24,6 +24,6 @@ import { OpenAIImageProvider } from './images/openai-image.provider';
     ConfiguratorPublicService,
     PriceListService,
   ],
-  exports: [StorageService],
+  exports: [StorageService, PriceListService],
 })
 export class ConfiguratorModule {}

@@ -120,7 +120,11 @@ export class PriceListService {
   ) {}
 
   /** Parse the workbook and import every data row. Returns per-row outcomes. */
-  async import(file: Express.Multer.File | undefined, opts: { bodyType?: string; publish?: boolean; syncVehicles?: boolean }, userId?: string) {
+  async import(
+    file: Express.Multer.File | undefined,
+    opts: { bodyType?: string; publish?: boolean; syncVehicles?: boolean; allowedMakes?: string[] },
+    userId?: string,
+  ) {
     if (!file) throw new BadRequestException('Upload the dealer price sheet (.xlsx).');
     let wb: ExcelJS.Workbook;
     try {
@@ -130,6 +134,9 @@ export class PriceListService {
     }
 
     const sheets = wb.worksheets.filter((ws) => ws.name.toLowerCase() !== 'request deatils' && ws.name.toLowerCase() !== 'request details');
+    // A vendor may only price the makes the Master Admin has enabled for
+    // them. Undefined means no restriction, which is the admin import.
+    const allowed = opts.allowedMakes?.map((make) => make.trim().toLowerCase());
     const results: { row: number; sheet: string; make: string; model: string; variant: string; status: 'created' | 'updated' | 'skipped'; vehicleId?: string; error?: string }[] = [];
     let imported = 0;
 
@@ -137,6 +144,14 @@ export class PriceListService {
       const parsed = this.parseSheet(ws, file.originalname);
       for (const { rowNumber, data } of parsed) {
         try {
+          if (allowed && !allowed.includes(data.make.trim().toLowerCase())) {
+            results.push({
+              row: rowNumber, sheet: ws.name, make: data.make, model: data.model, variant: data.variant,
+              status: 'skipped',
+              error: 'This make is not enabled for your vendor account.',
+            });
+            continue;
+          }
           await this.prisma.priceListRow.upsert({
             where: {
               make_model_variant_year_fuelType_transmission_colour: {

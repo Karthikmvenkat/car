@@ -7,12 +7,13 @@ import { BrandLogo } from '@/components/layout/BrandLogo';
 import { VendorAuthProvider, useVendorAuth } from '@/components/vendor/VendorAuthContext';
 import { cn } from '@/lib/utils';
 
-type PortalIcon = 'car' | 'plus' | 'check' | 'logout' | 'menu' | 'close';
+type PortalIcon = 'car' | 'plus' | 'check' | 'price' | 'logout' | 'menu' | 'close';
 
 const NAV_ITEMS: { href: string; label: string; icon: PortalIcon }[] = [
   { href: '/vendor/vehicles/new', label: 'Add Vehicle', icon: 'plus' },
   { href: '/vendor/approval-status', label: 'Vehicle Acceptance Status', icon: 'check' },
   { href: '/vendor/vehicles', label: 'Stock List', icon: 'car' },
+  { href: '/vendor/price-list', label: 'Dealer Price List', icon: 'price' },
 ];
 
 function isActive(pathname: string | null, href: string) {
@@ -56,6 +57,13 @@ function PortalIcon({ name, className = 'h-[18px] w-[18px]' }: { name: PortalIco
           <path d="m9 12 2 2 4-4" />
         </svg>
       );
+    case 'price':
+      return (
+        <svg {...common}>
+          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H13l7 7-6.5 6.5L6.5 12A2.5 2.5 0 0 1 4 9.5v-2Z" />
+          <circle cx="8.5" cy="9.5" r="1.2" />
+        </svg>
+      );
     case 'logout':
       return (
         <svg {...common}>
@@ -90,9 +98,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Link href="/vendor" onClick={onNavigate} className="inline-flex text-white" aria-label="Vendor dashboard">
           <BrandLogo tone="light" />
         </Link>
-        <span className="mt-3 inline-flex rounded-full border border-lime/30 bg-lime/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-lime">
-          Vendor Portal
-        </span>
         {session && (
           <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-white">{session.vendor.businessName}</p>
