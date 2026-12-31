@@ -20,6 +20,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid session');
     }
     const user = await this.authService.validateUser(payload.sub);
-    return { sub: user.id, role: user.role };
+
+    // The signed-in user is carried as "sub", the name the token uses. "id"
+    // is the same value under the name most of the codebase reaches for:
+    // asking for @GetUser('id') used to hand back undefined, which reached
+    // Prisma as a lookup with no id and surfaced as a 500 rather than as a
+    // mistake anyone could see. Both names now answer.
+    return { sub: user.id, id: user.id, role: user.role };
   }
 }

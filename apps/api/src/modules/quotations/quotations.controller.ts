@@ -82,14 +82,14 @@ export class QuotationsController {
   }
   @Delete(':id')
   @Roles('SUPER_ADMIN', 'ADMIN')
-  remove(@Param('id', new ParseUUIDPipe()) id: string, @GetUser('id') actorId: string) {
+  remove(@Param('id', new ParseUUIDPipe()) id: string, @GetUser('sub') actorId: string) {
     return this.service.remove(id, actorId);
   }
 
   @Post('delete-many')
   @HttpCode(200)
   @Roles('SUPER_ADMIN', 'ADMIN')
-  removeMany(@Body() dto: DeleteQuotationsDto, @GetUser('id') actorId: string) {
+  removeMany(@Body() dto: DeleteQuotationsDto, @GetUser('sub') actorId: string) {
     return this.service.removeMany(dto.ids, actorId);
   }
 

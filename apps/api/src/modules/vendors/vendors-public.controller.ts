@@ -13,7 +13,7 @@ export class VendorsPublicController {
   @Get('my-application')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  myApplication(@GetUser('id') userId: string) {
+  myApplication(@GetUser('sub') userId: string) {
     return this.accounts.myApplication(userId);
   }
 
