@@ -15,6 +15,7 @@ import { QuotationsModule } from './modules/quotations/quotations.module';
 import { SiteBrandingModule } from './modules/site-branding/site-branding.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { VendorsModule } from './modules/vendors/vendors.module';
+import { AdminExportModule } from './modules/admin-export/admin-export.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { VendorsModule } from './modules/vendors/vendors.module';
     SiteBrandingModule,
     LocationsModule,
     VendorsModule,
+    AdminExportModule,
   ],
   controllers: [HealthController],
 })

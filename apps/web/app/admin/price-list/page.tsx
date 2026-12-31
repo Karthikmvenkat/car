@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api-client';
 import { canManageConfigurator } from '@/lib/admin-auth';
+import { ExportButton } from '@/components/admin/ExportButton';
 
 type PriceRow = {
   id: string;
@@ -132,7 +133,10 @@ export default function PriceListPage() {
     <div className="space-y-6">
       <div>
         <p className="eyebrow">Inventory</p>
-        <h1 className="text-3xl font-bold mt-3">Dealer price sheet</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold mt-3">Dealer price sheet</h1>
+          <ExportButton list="price-list" label="Download current prices" />
+        </div>
         <p className="text-sm text-primary-muted mt-3">
           Upload the dealer&apos;s XLSX price list once — it adds new cars to
           Vehicle Inventory, keeps existing prices in sync, and powers quotation

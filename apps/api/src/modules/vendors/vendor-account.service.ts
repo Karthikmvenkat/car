@@ -68,6 +68,49 @@ export class VendorAccountService {
     return `VND-${date}-${randomBytes(3).toString('hex').toUpperCase()}`;
   }
 
+  /**
+   * Remove a vendor for good.
+   *
+   * A vendor owns Vehicle rows, and those are cars on the website. Deleting
+   * the vendor would orphan or destroy live listings, which is not something
+   * an admin should be able to do by clicking one button in a list. So the
+   * delete is refused while any vehicle is attached, and the message says
+   * what to clear first. Their sign-in and tokens go with them, because a
+   * deleted vendor must not keep access.
+   */
+  async remove(id: string, actorId?: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { id },
+      include: { _count: { select: { vehicles: true } } },
+    });
+    if (!vendor) throw new NotFoundException('Vendor not found.');
+
+    if (vendor._count.vehicles > 0) {
+      throw new BadRequestException(
+        `This vendor still has ${vendor._count.vehicles} vehicle${vendor._count.vehicles === 1 ? '' : 's'} on PrimeDrive4U. ` +
+          'Remove or reassign those listings first, then delete the vendor.',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.vendorToken.deleteMany({ where: { vendorId: id } });
+      await tx.vendorBrand.deleteMany({ where: { vendorId: id } });
+      await tx.vendor.delete({ where: { id } });
+      if (vendor.userId) {
+        await tx.user.delete({ where: { id: vendor.userId } }).catch(() => undefined);
+      }
+    });
+
+    await this.audit(actorId, 'vendor.deleted', id, {
+      registrationId: vendor.registrationId,
+      businessName: vendor.businessName,
+      email: vendor.email,
+      status: vendor.status,
+    });
+
+    return { deleted: true, businessName: vendor.businessName };
+  }
+
   private async audit(actorId: string | undefined, action: string, entityId: string | undefined, metadata: Record<string, unknown>) {
     try {
       await this.prisma.auditLog.create({

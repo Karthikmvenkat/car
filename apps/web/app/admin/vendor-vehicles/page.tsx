@@ -8,6 +8,7 @@ import { Card, Notice, inputClass, smallBtn } from '@/components/configurator/ad
 import { StatusBadge } from '@/components/vendor/StatusBadge';
 import { formatDate, formatInr } from '@/components/vendor/types';
 import { cn } from '@/lib/utils';
+import { ExportButton } from '@/components/admin/ExportButton';
 
 type AdminVehicleRow = {
   id: string;
@@ -82,7 +83,10 @@ export default function AdminVendorVehiclesPage() {
             Review vehicles submitted by vendors. Only vehicles approved here are published on the PrimeDrive4U customer website.
           </p>
         </div>
-        <Link href="/admin/vendors" className={smallBtn}>← Vendor Management</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportButton list="vendor-vehicles" />
+          <Link href="/admin/vendors" className={smallBtn}>← Vendor Management</Link>
+        </div>
       </div>
 
       {!canVerify && (

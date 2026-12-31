@@ -8,6 +8,7 @@ import { Card, Notice, inputClass, smallBtn } from '@/components/configurator/ad
 import { StatusBadge } from '@/components/vendor/StatusBadge';
 import { formatDate } from '@/components/vendor/types';
 import { cn } from '@/lib/utils';
+import { ExportButton } from '@/components/admin/ExportButton';
 
 type AdminVendorRow = {
   id: string;
@@ -89,6 +90,7 @@ export default function AdminVendorsPage() {
               vehicle submission{data.pendingVehicles === 1 ? '' : 's'} awaiting verification
             </Link>
           )}
+          <ExportButton list="vendors" />
           <Link href="/admin/vendor-vehicles" className={smallBtn}>Vehicle Verification →</Link>
         </div>
       </div>

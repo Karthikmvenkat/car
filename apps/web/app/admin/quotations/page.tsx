@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, API_URL, getApiBase } from '@/lib/api-client';
 import { canManageSales } from '@/lib/admin-auth';
+import { ExportButton } from '@/components/admin/ExportButton';
 import {
   QuotationCommonSettings,
   QuotationCommonSettingsEditor,
@@ -501,6 +502,7 @@ export default function QuotationsPage() {
         {allowed && (
           <div className="flex flex-wrap gap-3">
             {token && <QuotationCommonSettingsEditor token={token} />}
+            <ExportButton list="quotations" />
             <button className="btn-primary" onClick={openManual}>
               New quotation
             </button>

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -40,6 +40,12 @@ export class VendorAdminController {
   @Roles(...VENDOR_MANAGER_ROLES)
   vendorDetail(@Param('id') id: string) {
     return this.accounts.adminDetail(id);
+  }
+
+  @Delete('vendors/:id')
+  @Roles(...VENDOR_MANAGER_ROLES)
+  removeVendor(@Param('id') id: string, @GetUser('sub') userId: string) {
+    return this.accounts.remove(id, userId);
   }
 
   @Put('vendors/:id/status')

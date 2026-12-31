@@ -179,6 +179,9 @@ function VendorDetailContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get('id') ?? '';
   const { token } = useAuth();
+  const { user } = useAuth();
+  // Only a full admin may delete a vendor; verifiers can review but not remove.
+  const manager = ['SUPER_ADMIN', 'ADMIN'].includes(user?.role ?? '');
   const [detail, setDetail] = useState<VendorDetail | null>(null);
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
@@ -227,6 +230,27 @@ function VendorDetailContent() {
   function toggleBrand(brandId: string) {
     setSelectedBrands((current) => (current.includes(brandId) ? current.filter((entry) => entry !== brandId) : [...current, brandId]));
     setActionError('');
+  }
+
+  /**
+   * Delete the vendor for good.
+   *
+   * Two confirmations, because this cannot be undone and it takes the
+   * vendor's sign-in with it. The API refuses while the vendor still has
+   * vehicles, so the button is only offered once their stock is clear —
+   * an admin should not discover that rule by having a listing vanish.
+   */
+  async function removeVendor() {
+    if (!token || !detail) return;
+    const confirmed = window.confirm(
+      `Delete "${detail.businessName}" permanently?\n\n` +
+        'Their vendor sign-in stops working and their application record is removed. This cannot be undone.',
+    );
+    if (!confirmed) return;
+    await runAction('delete', async () => {
+      await api.delete(`/admin/vendors/${encodeURIComponent(detail.id)}`, token);
+      window.location.href = '/admin/vendors';
+    });
   }
 
   async function runAction(key: string, action: () => Promise<void>) {
@@ -404,6 +428,28 @@ function VendorDetailContent() {
             <span className="font-mono font-semibold">{detail.registrationId}</span> · Registered {formatDateTime(detail.createdAt)}
           </p>
         </div>
+        {manager && (
+          <div className="flex flex-col items-end gap-1">
+            <button
+              type="button"
+              className={`${smallBtn} border-red-300 text-red-700 hover:bg-red-50`}
+              disabled={!!busy || detail.vehicleCounts.total > 0}
+              onClick={() => void removeVendor()}
+              title={
+                detail.vehicleCounts.total > 0
+                  ? 'Remove this vendor\u2019s vehicles before deleting the vendor.'
+                  : 'Delete this vendor permanently'
+              }
+            >
+              {busy === 'delete' ? 'Deleting…' : 'Delete Vendor'}
+            </button>
+            {detail.vehicleCounts.total > 0 && (
+              <span className="text-[11px] text-primary-muted">
+                {detail.vehicleCounts.total} vehicle{detail.vehicleCounts.total === 1 ? '' : 's'} must be removed first
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {notice && <Notice tone={credentials && !credentials.emailSent ? 'warn' : 'success'}>{notice}</Notice>}

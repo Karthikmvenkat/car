@@ -80,7 +80,7 @@ export default function Page() {
       )}
       <BrandVisibility key={`visibility-${revision}`} />
       <VehicleBrandSelection key={`selection-${revision}`} />
-      <AdminRecords
+      <AdminRecords exportList="brands"
         key={`records-${revision}`}
         title="Brands & models"
         endpoint="/brands"

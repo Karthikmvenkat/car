@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { canManageConfigurator } from '@/lib/admin-auth';
 import type { AdminVehicleListItem } from '@/lib/configurator-types';
 import { Notice, inputClass, smallBtn } from '@/components/configurator/admin-ui';
+import { ExportButton } from '@/components/admin/ExportButton';
 
 const isDraft = (v: AdminVehicleListItem) => v.publicationStatus === 'UNPUBLISHED';
 
@@ -96,12 +97,15 @@ export default function AdminVehiclesPage() {
               : 'Loading…'}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <ExportButton list="vehicles" />
         <Link href="/admin/vehicles/new" className="btn-primary inline-flex items-center gap-2">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 5v14M5 12h14" />
           </svg>
           Add Vehicle
         </Link>
+        </div>
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
