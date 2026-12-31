@@ -1,5 +1,7 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api-client';
 import { usePublishedVehicles } from '@/lib/use-published-vehicles';
 import { Vehicle } from '@/lib/types';
 
@@ -120,12 +122,32 @@ const GRID_BY_COUNT: Record<number, string> = {
 export function ExploreCollection() {
   const { vehicles } = usePublishedVehicles();
 
+  // Which car an admin chose to stand for each body type. Until this
+  // arrives, and for any type left unpinned, the tile falls back to a car
+  // from the catalogue, so the section never waits on this request.
+  const [pins, setPins] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let active = true;
+    api
+      .get<Record<string, string>>('/configurator/showcase')
+      .then((saved) => {
+        if (active) setPins(saved ?? {});
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Only the body types the catalogue actually holds. A tile for a kind of
   // car nobody stocks sends people to an empty listing, so it is left out
   // rather than shown as "Coming soon".
   const available = categories
     .map((category) => {
-      return { category, count: vehicles.filter(category.match).length };
+      const matches = vehicles.filter(category.match);
+      const pinned = matches.find((vehicle) => vehicle.id === pins[category.label]);
+      const shown = pinned ?? matches.find((vehicle) => vehicle.images[0]?.url);
+      return { category, count: matches.length, image: shown?.images[0]?.url };
     })
     .filter((entry) => entry.count > 0);
 
@@ -148,15 +170,27 @@ export function ExploreCollection() {
       </div>
 
       <div className={`mt-6 grid gap-3 md:gap-4 ${GRID_BY_COUNT[Math.min(available.length, 6)]}`}>
-        {available.map(({ category, count }) => {
+        {available.map(({ category, count, image }) => {
           return (
             <Link
               key={category.label}
               href={category.href}
               className="group flex flex-col items-center justify-center rounded-2xl border border-primary-border bg-white px-4 py-5 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-moss/60 hover:shadow-lg"
             >
-              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand px-4 py-4 sm:h-24 sm:py-5">
-                <BodyIcon label={category.label} />
+              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand px-4 py-3 sm:h-24">
+                {image ? (
+                  <img
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                    // Fit the whole car in the frame: cropping to fill cut the
+                    // nose and tail off, which is most of what tells a body
+                    // type apart.
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <BodyIcon label={category.label} />
+                )}
               </span>
               <span className="mt-3 flex items-center gap-1 text-base font-bold text-primary-text">
                 {category.label}
