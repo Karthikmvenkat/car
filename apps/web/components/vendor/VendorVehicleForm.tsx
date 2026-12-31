@@ -11,6 +11,20 @@ import { VendorPortalMeta, VendorVehicle } from '@/components/vendor/types';
 
 type AutoColour = { name: string; previewHex: string; finish?: string; imageUrl?: string };
 
+/**
+ * Lookup keys arrive as camelCase ("engineCapacity"), which is how they are
+ * stored. The Master Admin's form carries a hand-written label for each one;
+ * deriving the label instead keeps every key readable, including any the
+ * lookup adds later that no map would know about.
+ */
+function specLabel(key: string) {
+  const spaced = key
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
+}
+
 type FormValues = {
   brandId: string;
   modelId: string;
@@ -572,7 +586,7 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
                 <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                   {Object.entries(autoSpecs).map(([key, specValue]) => (
                     <div key={key} className="flex justify-between gap-3 border-b border-white/5 py-1 text-xs">
-                      <dt className="text-white/45">{key}</dt>
+                      <dt className="text-white/45">{specLabel(key)}</dt>
                       <dd className="text-right font-medium text-white/80">{String(specValue)}</dd>
                     </div>
                   ))}
