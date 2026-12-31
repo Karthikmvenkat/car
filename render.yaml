@@ -21,7 +21,7 @@ services:
     # Migrations run on boot, not at build time: the build has no database
     # credentials, and a migration that runs once per deploy is what keeps
     # the schema and the code in step.
-    dockerCommand: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node apps/api/dist/main.js"
+    dockerCommand: sh ./apps/api/docker-entrypoint.sh
     envVars:
       - key: NODE_ENV
         value: production
