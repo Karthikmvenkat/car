@@ -2,6 +2,7 @@ import {
   applyDecorators,
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -26,6 +27,7 @@ import {
   QuotationStatusDto,
   QuotationVehicleSearchDto,
   SaveQuotationSettingsDto,
+  DeleteQuotationsDto,
 } from './quotations.dto';
 import { QuotationsService } from './quotations.service';
 const Private = () =>
@@ -78,6 +80,19 @@ export class QuotationsController {
   ) {
     return this.service.status(id, dto, actor);
   }
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  remove(@Param('id', new ParseUUIDPipe()) id: string, @GetUser('id') actorId: string) {
+    return this.service.remove(id, actorId);
+  }
+
+  @Post('delete-many')
+  @HttpCode(200)
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  removeMany(@Body() dto: DeleteQuotationsDto, @GetUser('id') actorId: string) {
+    return this.service.removeMany(dto.ids, actorId);
+  }
+
   @Post(':id/revisions') @Private() prepare(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: CreateQuotationRevisionDto,

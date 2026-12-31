@@ -501,6 +501,62 @@ export class QuotationsService {
       return tx.quotationRequest.findUniqueOrThrow({ where: { id } });
     });
   }
+  /**
+   * Delete a quotation request and the revisions under it.
+   *
+   * Revisions are Restrict-linked to the request, so they go first and both
+   * go together: a half-deleted quotation would leave revisions pointing at
+   * a request that no longer exists. Issued PDFs already downloaded are not
+   * affected — they live outside the database.
+   */
+  async remove(id: string, actorId: string) {
+    return this.transaction(async (tx) => {
+      await this.sales(tx, actorId);
+
+      const existing = await tx.quotationRequest.findUnique({
+        where: { id },
+        select: { id: true, requestKey: true },
+      });
+      if (!existing) throw new NotFoundException('Quotation request not found');
+
+      const revisions = await tx.quotationRevision.deleteMany({ where: { requestId: id } });
+      await tx.quotationRequest.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          userId: actorId,
+          entity: 'QuotationRequest',
+          entityId: id,
+          action: 'QUOTATION_DELETED',
+          metadata: { requestKey: existing.requestKey, revisions: revisions.count },
+        },
+      });
+
+      return { deleted: true };
+    });
+  }
+
+  async removeMany(ids: string[], actorId: string) {
+    const result: { deleted: number; failed: { id: string; reason: string }[] } = {
+      deleted: 0,
+      failed: [],
+    };
+    for (const id of ids) {
+      try {
+        await this.remove(id, actorId);
+        result.deleted += 1;
+      } catch (error) {
+        // Only this service's own wording is fit to show; anything else is
+        // an internal failure and its text belongs in the log.
+        const ours = error instanceof HttpException;
+        result.failed.push({
+          id,
+          reason: ours && error instanceof Error ? error.message : 'Could not delete this quotation.',
+        });
+      }
+    }
+    return result;
+  }
+
   async prepare(id: string, dto: CreateQuotationRevisionDto, actorId: string) {
     if (dto.reviewed !== true)
       throw new BadRequestException(

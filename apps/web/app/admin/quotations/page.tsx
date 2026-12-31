@@ -138,6 +138,10 @@ export default function QuotationsPage() {
   const [priceNote, setPriceNote] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const manualDialog = useRef<HTMLDialogElement>(null);
+  // Deleting a quotation takes its revisions with it, so it is kept to the
+  // two roles that own the records rather than everyone who may quote.
+  const canDelete = ['SUPER_ADMIN', 'ADMIN'].includes(user?.role ?? '');
+  const [deletingId, setDeletingId] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
   const [manualQuery, setManualQuery] = useState('');
   const [manualOptions, setManualOptions] = useState<VehicleOption[]>([]);
@@ -171,6 +175,31 @@ export default function QuotationsPage() {
     },
     [token],
   );
+  async function removeQuotation(row: Row) {
+    // Name the car, which is what an admin recognises in the list.
+    const label = row.vehicleSnapshot?.title
+      ? `the quotation for ${row.vehicleSnapshot.title}`
+      : 'this quotation';
+    const extra = row.revisions.length
+      ? ` and its ${row.revisions.length} revision${row.revisions.length === 1 ? '' : 's'}`
+      : '';
+    if (!window.confirm(`Delete ${label}${extra}? This cannot be undone. PDFs already downloaded are not affected.`))
+      return;
+
+    setDeletingId(row.id);
+    setError('');
+    setNotice('');
+    try {
+      await api.delete(`/quotations/${row.id}`, token ?? undefined);
+      setNotice(`Deleted ${label}.`);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete this quotation.');
+    } finally {
+      setDeletingId('');
+    }
+  }
+
   useEffect(() => {
     if (!manualOpen) return;
     const handle = setTimeout(() => void searchVehicles(manualQuery), 300);
@@ -652,6 +681,15 @@ export default function QuotationsPage() {
                             Download Excel
                           </button>
                         </div>
+                      )}
+                      {canDelete && (
+                        <button
+                          className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                          onClick={() => void removeQuotation(row)}
+                          disabled={deletingId === row.id}
+                        >
+                          {deletingId === row.id ? 'Deleting…' : 'Delete'}
+                        </button>
                       )}
                     </td>
                   </tr>

@@ -124,3 +124,11 @@ export class CreateQuotationRevisionDto extends QuotationVersionDto {
   @Type(() => QuotationItemDto)
   items!: QuotationItemDto[];
 }
+
+export class DeleteQuotationsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID('4', { each: true })
+  ids!: string[];
+}
