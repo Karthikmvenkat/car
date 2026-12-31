@@ -145,6 +145,43 @@ export class VendorAccountService {
 
   // ── Public registration ──────────────────────────────────────────────────
 
+  /**
+   * The signed-in person's own vendor application, if they have one.
+   *
+   * Applications are matched to a person by email rather than by account,
+   * because the form can be filled in before an account exists and the
+   * Master Admin team works from the email address. Looking it up the same
+   * way is what lets someone who applied earlier come back to "Become a
+   * Vendor" and be shown where their application stands instead of an empty
+   * form they would fill in twice.
+   *
+   * Only the applicant's own fields are returned — never another vendor's,
+   * and never internal notes.
+   */
+  async myApplication(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (!user?.email) return null;
+
+    const vendor = await this.prisma.vendor.findFirst({
+      where: {
+        OR: [{ userId }, { email: { equals: user.email, mode: 'insensitive' } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        businessName: true,
+        email: true,
+        status: true,
+        rejectionReason: true,
+        createdAt: true,
+      },
+    });
+    return vendor ?? null;
+  }
+
   async register(dto: RegisterVendorDto) {
     const email = dto.email.trim().toLowerCase();
     const gstNumber = normalizeGst(dto.gstNumber);

@@ -42,9 +42,73 @@ const EMPTY_FORM = {
 type FormState = typeof EMPTY_FORM;
 
 type Success = { registrationId: string; status: string; message: string; emailSent: boolean };
+type Application = {
+  id: string;
+  businessName: string;
+  email: string;
+  status: 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+  createdAt: string;
+};
+
+/** What each outcome means to the applicant, and what they do about it. */
+const APPLICATION_STATE: Record<
+  Application['status'],
+  { heading: string; detail: string; canReapply: boolean }
+> = {
+  PENDING: {
+    heading: 'Your application is with us',
+    detail:
+      'The Master Admin team is checking your business details, GST number and the car make you asked for. You will be emailed as soon as that is done.',
+    canReapply: false,
+  },
+  UNDER_REVIEW: {
+    heading: 'Your application is being reviewed',
+    detail:
+      'Someone is looking at your application now. You will be emailed once a decision is made.',
+    canReapply: false,
+  },
+  APPROVED: {
+    heading: 'You are an approved vendor',
+    detail:
+      'Your Vendor Admin account is active. Sign in to add vehicles and manage your stock.',
+    canReapply: false,
+  },
+  REJECTED: {
+    heading: 'This application was not approved',
+    detail: 'You can apply again with corrected details.',
+    canReapply: true,
+  },
+};
 
 export default function VendorRegistrationPage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, token, isLoading: authLoading } = useAuth();
+
+  // Someone who already applied should see where that application stands,
+  // not a blank form they would fill in a second time.
+  const [application, setApplication] = useState<Application | null>(null);
+  const [applicationChecked, setApplicationChecked] = useState(false);
+  const [reapplying, setReapplying] = useState(false);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setApplicationChecked(true);
+      return;
+    }
+    let active = true;
+    api
+      .get<Application | null>('/vendors/my-application', token ?? undefined)
+      .then((found) => {
+        if (active) setApplication(found ?? null);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setApplicationChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, token]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [serverError, setServerError] = useState('');
@@ -199,8 +263,59 @@ export default function VendorRegistrationPage() {
           </p>
         </div>
 
-        {authLoading ? (
+        {authLoading || (user && !applicationChecked) ? (
           <p className="mt-8 text-center text-body-sm text-primary-muted">Checking your sign-in…</p>
+        ) : user && application && !reapplying ? (
+          <div className="mt-8 rounded-2xl border border-primary-border bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-heading text-xl font-bold text-primary-text">
+                {APPLICATION_STATE[application.status].heading}
+              </h2>
+              <StatusBadge status={application.status} />
+            </div>
+            <p className="mt-3 text-body-sm text-primary-muted">
+              {APPLICATION_STATE[application.status].detail}
+            </p>
+
+            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-primary-border bg-primary-sand p-4">
+                <dt className="text-caption uppercase tracking-wide text-primary-muted">Business</dt>
+                <dd className="mt-1 text-body-md font-bold text-primary-text">{application.businessName}</dd>
+              </div>
+              <div className="rounded-xl border border-primary-border bg-primary-sand p-4">
+                <dt className="text-caption uppercase tracking-wide text-primary-muted">Applied on</dt>
+                <dd className="mt-1 text-body-md font-bold text-primary-text">
+                  {new Date(application.createdAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </dd>
+              </div>
+            </dl>
+
+            {application.status === 'REJECTED' && application.rejectionReason && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+                <p className="text-caption uppercase tracking-wide text-red-700">Reason given</p>
+                <p className="mt-1 text-body-sm text-red-800">{application.rejectionReason}</p>
+              </div>
+            )}
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              {application.status === 'APPROVED' ? (
+                <Link href="/vendor/login" className="btn-primary">Vendor Admin Login</Link>
+              ) : APPLICATION_STATE[application.status].canReapply ? (
+                <button type="button" className="btn-primary" onClick={() => setReapplying(true)}>
+                  Apply again
+                </button>
+              ) : null}
+              <Link href="/" className="btn-secondary">Back to Home</Link>
+            </div>
+
+            <p className="mt-5 text-caption text-primary-muted">
+              Questions about this application? Quote <span className="font-mono font-semibold text-primary-text">{application.id}</span> when you contact us.
+            </p>
+          </div>
         ) : !user ? (
           <div className="mt-8 space-y-4 rounded-2xl border border-primary-border bg-white p-6 text-center shadow-sm sm:p-8">
             <h2 className="font-heading text-xl font-bold text-primary-text">Sign in to apply</h2>
