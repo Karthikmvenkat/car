@@ -63,10 +63,22 @@ export default function AdminVehiclesPage() {
       );
       setSelected([]);
       const failed = result.failed ?? [];
-      if (failed.length === 0) {
+      if (result.deleted > 0) {
         setNotice(`${result.deleted} vehicle${result.deleted === 1 ? '' : 's'} deleted.`);
-      } else {
-        setNotice(`${result.deleted} deleted · ${failed.length} could not be deleted (${failed.map((f) => f.reason).join('; ')}).`);
+      }
+      if (failed.length > 0) {
+        // Name the cars rather than repeating one reason per row, and say the
+        // reason once. A failure belongs in the error notice, not the green
+        // one that says things went well.
+        const nameOf = (id: string) => {
+          const car = (vehicles ?? []).find((v) => v.id === id);
+          return car ? `${car.year} ${car.make} ${car.model}` : 'A car';
+        };
+        const reasons = Array.from(new Set(failed.map((f) => f.reason)));
+        setError(
+          `${failed.length} car${failed.length === 1 ? '' : 's'} could not be deleted — ` +
+            `${failed.map((f) => nameOf(f.id)).join(', ')}. ${reasons.join(' ')}`,
+        );
       }
       await load();
     } catch (cause) {

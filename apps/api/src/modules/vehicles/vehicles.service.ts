@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { requireSelectedVehicleBrand } from '../brands/vehicle-brand-selection';
 import { requireActiveLocations } from '../locations/location-policy';
@@ -248,11 +248,62 @@ export class VehiclesService {
       await this.prisma.vehicle.delete({ where: { id } });
     } catch (error) {
       const code = (error as { code?: string }).code;
-      if (code === 'P2003') throw new ConflictException('This car has customer enquiries or test-drive bookings. Unpublish it from Review to hide it while keeping those records.');
+      const text = error instanceof Error ? error.message : '';
+
+      // Postgres raises 23001 (restrict_violation) when a RESTRICT foreign key
+      // blocks the delete, and Prisma does not always map that to P2003 — it
+      // surfaces as an unmapped error whose message is a wall of connector
+      // internals. Matching the text as well as the code is what keeps that
+      // wall from reaching an admin's screen.
+      const blockedByOtherRecords =
+        code === 'P2003' || /foreign key constraint|restrict|23001/i.test(text);
+
+      if (blockedByOtherRecords) {
+        throw new ConflictException(await this.describeDeleteBlockers(id));
+      }
       if (code === 'P2025') throw new NotFoundException('Vehicle not found');
-      throw error;
+
+      // Anything else is ours to fix, not the admin's to read.
+      throw new InternalServerErrorException('Could not delete this car. Please try again, or contact support if it keeps happening.');
     }
     return { deleted: true };
+  }
+
+  /**
+   * Which records are holding this car, in words an admin can act on.
+   *
+   * Counting is a courtesy: it makes the message say "3 customer enquiries"
+   * instead of "customer records". If any count fails the wording simply
+   * gets vaguer, because an advisory message must never be the reason an
+   * admin sees an error about an error.
+   */
+  private async describeDeleteBlockers(id: string) {
+    const countOf = async (model: { count: (args: unknown) => Promise<number> } | undefined) => {
+      try {
+        return (await model?.count({ where: { vehicleId: id } })) ?? 0;
+      } catch {
+        return 0;
+      }
+    };
+
+    const [enquiries, bookings, quotations] = await Promise.all([
+      countOf(this.prisma.enquiry as never),
+      countOf(this.prisma.testDriveBooking as never),
+      countOf(this.prisma.savedConfiguration as never),
+    ]);
+
+    const held: string[] = [];
+    if (enquiries) held.push(`${enquiries} customer enquir${enquiries === 1 ? 'y' : 'ies'}`);
+    if (bookings) held.push(`${bookings} test-drive booking${bookings === 1 ? '' : 's'}`);
+    if (quotations) held.push(`${quotations} saved configuration${quotations === 1 ? '' : 's'}`);
+
+    const what = held.length
+      ? held.length === 1
+        ? held[0]
+        : `${held.slice(0, -1).join(', ')} and ${held[held.length - 1]}`
+      : 'customer records';
+
+    return `This car has ${what} attached, so deleting it would take those records with it. Unpublish it from Review to hide it from the website while keeping them.`;
   }
 
   async removeMany(ids: string[]) {
@@ -265,9 +316,12 @@ export class VehiclesService {
         await this.remove(id);
         result.deleted += 1;
       } catch (error) {
+        // Only messages this service wrote are fit to show. Anything else is
+        // an internal failure, and its text belongs in the log, not on screen.
+        const ours = error instanceof ConflictException || error instanceof NotFoundException;
         result.failed.push({
           id,
-          reason: error instanceof Error ? error.message : 'Could not delete this car.',
+          reason: ours && error instanceof Error ? error.message : 'Could not delete this car.',
         });
       }
     }
