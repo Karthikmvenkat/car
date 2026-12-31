@@ -8,6 +8,14 @@ WORKDIR /app
 # openssl for Prisma engines, build tools for bcrypt native module
 RUN apk add --no-cache openssl python3 make g++
 
+# The API needs no browser, but npm ci --include-workspace-root installs
+# the root dev dependencies, and puppeteer fetches a ~170 MB Chromium from
+# its install script. It is for the end-to-end tests, it does not run on
+# musl anyway, and on a free instance the download is minutes of build
+# time and a much larger image for something that is never started.
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+
 # Root + all workspace manifests so `npm ci` matches the lockfile
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
