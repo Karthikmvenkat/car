@@ -16,13 +16,19 @@ interface BrandItem {
   _count?: { vehicles: number };
 }
 
-function initials(name: string) {
+/**
+ * What a tile shows when no emblem is bundled for the make.
+ *
+ * Initials were the old answer, and a make like Tata came out as a lone "T",
+ * which reads as a mistake rather than a brand. The name itself always says
+ * which make it is, so the tile stays useful until an emblem is added.
+ */
+function wordmark(name: string) {
   return name
-    .split(/[\s-]+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
+    .trim()
+    .split(/\s+/)
+    .map((part) => (part.length > 3 ? part[0].toUpperCase() + part.slice(1).toLowerCase() : part.toUpperCase()))
+    .join(' ');
 }
 
 function BrandMark({ brand }: { brand: BrandItem }) {
@@ -30,7 +36,11 @@ function BrandMark({ brand }: { brand: BrandItem }) {
   const src = brandLogoSrc(brand.slug, brand.logoUrl) || '';
 
   if (!src || failed) {
-    return <span className="text-sm font-bold tracking-wide text-primary-muted">{initials(brand.name)}</span>;
+    return (
+      <span className="line-clamp-2 text-center text-sm font-bold leading-tight tracking-tight text-primary-text">
+        {wordmark(brand.name)}
+      </span>
+    );
   }
 
   return (

@@ -21,6 +21,8 @@ export const COLOUR_BRAND_LOGOS: Record<string, string> = {
   'range-rover': '/brands/range-rover.svg',
   renault: '/brands/renault.svg',
   skoda: '/brands/skoda.svg',
+  tata: '/brands/tata.svg',
+  'tata-motors': '/brands/tata.svg',
   tesla: '/brands/tesla.svg',
   toyota: '/brands/toyota.svg',
   volkswagen: '/brands/volkswagen.svg',

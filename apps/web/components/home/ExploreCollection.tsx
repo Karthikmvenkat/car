@@ -3,6 +3,57 @@ import Link from 'next/link';
 import { usePublishedVehicles } from '@/lib/use-published-vehicles';
 import { Vehicle } from '@/lib/types';
 
+/**
+ * Side-profile silhouettes, one per body type.
+ *
+ * A photograph of whichever car happened to be in stock made every tile look
+ * like a listing for that car: the SUV tile was a Tata Punch, and would have
+ * become a different car as soon as stock changed. A drawing of the shape
+ * says "SUV" no matter what is in the showroom, and it is the roofline that
+ * carries the meaning — upright and boxy for an SUV, notched for a sedan,
+ * cut short for a hatchback, long and falling for a coupe, one continuous
+ * box for an MPV.
+ *
+ * Drawn on a 64x28 canvas with wheels at x=17 and x=47 so the set shares a
+ * stance and reads as one family.
+ */
+const BODY_SHAPES: Record<string, string> = {
+  // Tall and upright: a long flat roof high above a deep body.
+  SUV: 'M3 24V16.6q0-1.5 2-1.8l8-.8 5-9.2Q18.8 3.4 20.6 3.4h24.8q1.9 0 2.8 1.5l4.6 9.4 7 .9q2 .4 2 1.8V24Z',
+  // Three boxes: bonnet, a cabin set back, then a boot deck.
+  Sedan: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
+  // Short and chopped: the roof runs late, then the tail falls away at once.
+  Hatchback: 'M5 24v-6.3q0-1.5 2.1-1.8l7.4-.8 6.3-7.3q1.1-1.2 2.8-1.2h18.6q1.9 0 3 1.3l6.2 7.8 5.6.7q2 .3 2 1.7V24Z',
+  // Low and long: a short roof falling all the way to the rear.
+  Coupe: 'M2 24v-5.1q0-1.5 2-1.9l13-2.2 9.4-5.9q1.3-.9 3-.9h7.2q2.1 0 3.6 1.3L54 16.6l6.5 1.1q1.9.4 1.9 1.7V24Z',
+  // One box: the screen carries straight into a roof that runs to the back.
+  MPV: 'M3 24v-8.2q0-1.5 2-1.8l6-.8 6.4-9.6Q18.4 2.2 20.2 2.2h26q2 0 2.8 1.6l3.1 9.6 7 1q1.9.3 1.9 1.7V24Z',
+  Electric: 'M2 24v-5.4q0-1.5 2-1.9l11-1.3 8-5.9q1.1-.9 2.7-.9H38q1.9 0 3.1 1.1l6.6 5.9 12.3 1.4q2 .4 2 1.8V24Z',
+};
+
+function BodyIcon({ label }: { label: string }) {
+  const shape = BODY_SHAPES[label] ?? BODY_SHAPES.Sedan;
+  return (
+    <svg
+      viewBox="0 0 64 31"
+      role="img"
+      aria-hidden="true"
+      className="h-full w-full text-forest transition-transform duration-300 group-hover:scale-105"
+    >
+      <path d={shape} fill="currentColor" />
+      {[17, 47].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy="24" r="5.4" fill="currentColor" />
+          <circle cx={cx} cy="24" r="2.3" className="fill-primary-sand" />
+        </g>
+      ))}
+      {label === 'Electric' && (
+        <path d="M33 .5 29.75 4.7h2.3L31.3 8l3.3-4.3h-2.3L33 .5Z" className="fill-primary-accent" />
+      )}
+    </svg>
+  );
+}
+
 const categories: Array<{
   label: string;
   href: string;
@@ -41,12 +92,7 @@ export function ExploreCollection() {
   // rather than shown as "Coming soon".
   const available = categories
     .map((category) => {
-      const matches = vehicles.filter(category.match);
-      return {
-        category,
-        count: matches.length,
-        image: matches.find((vehicle) => vehicle.images[0]?.url)?.images[0]?.url,
-      };
+      return { category, count: vehicles.filter(category.match).length };
     })
     .filter((entry) => entry.count > 0);
 
@@ -69,20 +115,15 @@ export function ExploreCollection() {
       </div>
 
       <div className={`mt-6 grid gap-3 md:gap-4 ${GRID_BY_COUNT[Math.min(available.length, 6)]}`}>
-        {available.map(({ category, count, image }) => {
+        {available.map(({ category, count }) => {
           return (
             <Link
               key={category.label}
               href={category.href}
               className="group flex flex-col items-center justify-center rounded-2xl border border-primary-border bg-white px-4 py-5 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-moss/60 hover:shadow-lg"
             >
-              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand sm:h-24">
-                <img
-                  src={image || '/images/placeholder-car.svg'}
-                  alt=""
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+              <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-primary-sand px-4 py-4 sm:h-24 sm:py-5">
+                <BodyIcon label={category.label} />
               </span>
               <span className="mt-3 flex items-center gap-1 text-base font-bold text-primary-text">
                 {category.label}
