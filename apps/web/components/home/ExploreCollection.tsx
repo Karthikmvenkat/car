@@ -22,8 +22,37 @@ const categories: Array<{
   },
 ];
 
+// Written out rather than built from a number, because Tailwind only keeps
+// the class names it can see in the source.
+const GRID_BY_COUNT: Record<number, string> = {
+  1: 'grid-cols-1 max-w-xs',
+  2: 'grid-cols-2 max-w-md',
+  3: 'grid-cols-2 sm:grid-cols-3 max-w-2xl',
+  4: 'grid-cols-2 sm:grid-cols-4 max-w-3xl',
+  5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
+  6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
+};
+
 export function ExploreCollection() {
   const { vehicles } = usePublishedVehicles();
+
+  // Only the body types the catalogue actually holds. A tile for a kind of
+  // car nobody stocks sends people to an empty listing, so it is left out
+  // rather than shown as "Coming soon".
+  const available = categories
+    .map((category) => {
+      const matches = vehicles.filter(category.match);
+      return {
+        category,
+        count: matches.length,
+        image: matches.find((vehicle) => vehicle.images[0]?.url)?.images[0]?.url,
+      };
+    })
+    .filter((entry) => entry.count > 0);
+
+  // Nothing to explore yet, or the catalogue has not arrived: show no
+  // heading rather than an empty row under one.
+  if (available.length === 0) return null;
 
   return (
     <section className="container-main pb-6 pt-12 md:pt-16">
@@ -39,11 +68,8 @@ export function ExploreCollection() {
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
-        {categories.map((category) => {
-          const matches = vehicles.filter(category.match);
-          const image = matches.find((vehicle) => vehicle.images[0]?.url)?.images[0]?.url;
-          const count = matches.length;
+      <div className={`mt-6 grid gap-3 md:gap-4 ${GRID_BY_COUNT[Math.min(available.length, 6)]}`}>
+        {available.map(({ category, count, image }) => {
           return (
             <Link
               key={category.label}

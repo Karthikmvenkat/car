@@ -9,6 +9,8 @@ import { StatusBadge } from '@/components/vendor/StatusBadge';
 import { VField, VNotice, vBtnGhost, vBtnPrimary, vCard, vInput } from '@/components/vendor/vendor-ui';
 import { VendorPortalMeta, VendorVehicle } from '@/components/vendor/types';
 
+type AutoColour = { name: string; previewHex: string; finish?: string; imageUrl?: string };
+
 type FormValues = {
   brandId: string;
   modelId: string;
@@ -62,6 +64,82 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
   const [saving, setSaving] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [createdId, setCreatedId] = useState('');
+
+  // Auto-fill. These read the same manufacturer sources the Master Admin
+  // uses, and never block the form: whatever they find is a suggestion the
+  // vendor can overwrite or ignore, and a lookup that fails says so quietly.
+  const [autoVariants, setAutoVariants] = useState<string[]>([]);
+  const [variantNote, setVariantNote] = useState('');
+  const [autoColours, setAutoColours] = useState<AutoColour[]>([]);
+  const [photoNote, setPhotoNote] = useState('Pick make, model and year to fetch manufacturer colours and photos.');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [autoSpecs, setAutoSpecs] = useState<Record<string, string>>({});
+  const [autoFeatures, setAutoFeatures] = useState<string[]>([]);
+  const [detailsNote, setDetailsNote] = useState('');
+
+  const brandName = useMemo(
+    () => meta?.brands.find((b) => b.id === form.brandId)?.name ?? '',
+    [meta, form.brandId],
+  );
+  const modelName = useMemo(
+    () => meta?.brands.find((b) => b.id === form.brandId)?.models.find((m) => m.id === form.modelId)?.name ?? '',
+    [meta, form.brandId, form.modelId],
+  );
+  const chosenColour = useMemo(
+    () => autoColours.find((c) => c.name.toLowerCase() === form.colour.trim().toLowerCase()),
+    [autoColours, form.colour],
+  );
+
+  /* Variants for this make and model — debounced, so typing does not spam. */
+  useEffect(() => {
+    if (!token || !brandName || !modelName) { setAutoVariants([]); setVariantNote(''); return; }
+    let live = true;
+    const timer = setTimeout(() => {
+      const query = new URLSearchParams({ make: brandName, model: modelName });
+      api.get<{ variants: string[]; message: string }>(`/vendor/lookup/variants?${query}`, token)
+        .then((res) => { if (!live) return; setAutoVariants(res.variants ?? []); setVariantNote(res.message ?? ''); })
+        .catch(() => { if (live) { setAutoVariants([]); setVariantNote(''); } });
+    }, 500);
+    return () => { live = false; clearTimeout(timer); };
+  }, [token, brandName, modelName]);
+
+  /* Manufacturer colours and photographs. */
+  useEffect(() => {
+    const year = Number(form.year);
+    if (!token || !brandName || !modelName || !Number.isInteger(year) || year < 1950) {
+      setAutoColours([]);
+      setPhotoNote('Pick make, model and year to fetch manufacturer colours and photos.');
+      return;
+    }
+    let live = true;
+    setPhotoBusy(true);
+    const timer = setTimeout(() => {
+      const query = new URLSearchParams({ make: brandName, model: modelName, year: String(year) });
+      api.get<{ colours: AutoColour[]; message: string }>(`/vendor/lookup/photos?${query}`, token)
+        .then((res) => { if (!live) return; setAutoColours(res.colours ?? []); setPhotoNote(res.message ?? ''); })
+        .catch(() => { if (live) { setAutoColours([]); setPhotoNote('Photo lookup is unavailable just now. Upload your own photographs below.'); } })
+        .finally(() => { if (live) setPhotoBusy(false); });
+    }, 700);
+    return () => { live = false; clearTimeout(timer); setPhotoBusy(false); };
+  }, [token, brandName, modelName, form.year]);
+
+  /* Specifications and features for the chosen variant. */
+  useEffect(() => {
+    const year = Number(form.year);
+    const variant = form.variant.trim();
+    if (!token || !brandName || !modelName || !variant || !Number.isInteger(year) || year < 1950) {
+      setAutoSpecs({}); setAutoFeatures([]); setDetailsNote('');
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      const query = new URLSearchParams({ make: brandName, model: modelName, year: String(year), variant });
+      api.get<{ specifications: Record<string, string>; features: string[]; message: string }>(`/vendor/lookup/details?${query}`, token)
+        .then((res) => { if (!live) return; setAutoSpecs(res.specifications ?? {}); setAutoFeatures(res.features ?? []); setDetailsNote(res.message ?? ''); })
+        .catch(() => { if (live) { setAutoSpecs({}); setAutoFeatures([]); setDetailsNote(''); } });
+    }, 800);
+    return () => { live = false; clearTimeout(timer); };
+  }, [token, brandName, modelName, form.year, form.variant]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -252,6 +330,12 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
       price: Number(form.price),
       ...(form.description.trim() ? { description: form.description.trim() } : {}),
       availability: form.availability,
+      // Only send auto-fill the vendor can actually see on screen, so what is
+      // saved is what they were shown.
+      ...(Object.keys(autoSpecs).length ? { specifications: autoSpecs } : {}),
+      ...(autoFeatures.length ? { features: autoFeatures } : {}),
+      ...(chosenColour?.previewHex ? { colourHex: chosenColour.previewHex } : {}),
+      ...(chosenColour?.imageUrl ? { photoUrls: [chosenColour.imageUrl] } : {}),
     };
     try {
       let targetId = vehicleId ?? '';
@@ -381,9 +465,22 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
               </select>
               {errors.modelId && <span className="mt-1 block text-xs text-[#ff8a84]">{errors.modelId}</span>}
             </VField>
-            <VField label="Variant" required>
-              <input className={vInput} value={form.variant} maxLength={80} placeholder="e.g. VX (O) 1.5 Diesel" onChange={(e) => update('variant', e.target.value)} />
+            <VField label="Variant" required hint={autoVariants.length ? 'Suggestions come from the manufacturer; you can still type your own.' : undefined}>
+              <input
+                className={vInput}
+                value={form.variant}
+                maxLength={80}
+                list={autoVariants.length ? 'vendor-variant-options' : undefined}
+                placeholder="e.g. VX (O) 1.5 Diesel"
+                onChange={(e) => update('variant', e.target.value)}
+              />
+              {autoVariants.length > 0 && (
+                <datalist id="vendor-variant-options">
+                  {autoVariants.map((item) => <option key={item} value={item} />)}
+                </datalist>
+              )}
               {errors.variant && <span className="mt-1 block text-xs text-[#ff8a84]">{errors.variant}</span>}
+              {!errors.variant && variantNote && <span className="mt-1 block text-xs text-white/40">{variantNote}</span>}
             </VField>
             <VField label="Manufacturing Year" required>
               <input className={vInput} type="number" min={1950} max={meta.maxYear} value={form.year} onChange={(e) => update('year', e.target.value)} />
@@ -394,10 +491,90 @@ export function VendorVehicleForm({ vehicleId }: { vehicleId?: string }) {
               {errors.registrationNumber && <span className="mt-1 block text-xs text-[#ff8a84]">{errors.registrationNumber}</span>}
             </VField>
             <VField label="Vehicle Colour" required>
-              <input className={vInput} value={form.colour} maxLength={40} placeholder="e.g. Gravity Grey" onChange={(e) => update('colour', e.target.value)} />
+              <input
+                className={vInput}
+                value={form.colour}
+                maxLength={40}
+                list={autoColours.length ? 'vendor-colour-options' : undefined}
+                placeholder="e.g. Gravity Grey"
+                onChange={(e) => update('colour', e.target.value)}
+              />
+              {autoColours.length > 0 && (
+                <datalist id="vendor-colour-options">
+                  {autoColours.map((item) => <option key={item.name} value={item.name} />)}
+                </datalist>
+              )}
               {errors.colour && <span className="mt-1 block text-xs text-[#ff8a84]">{errors.colour}</span>}
             </VField>
           </div>
+
+          <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-white">Manufacturer colours and photos</h3>
+              {photoBusy && <span className="text-xs text-white/40">Looking…</span>}
+            </div>
+
+            {autoColours.length > 0 ? (
+              <>
+                <p className="mt-1 text-xs leading-5 text-white/45">
+                  Pick a colour to use its official photograph. You can still upload your own photos below — yours come first.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {autoColours.map((item) => {
+                    const active = chosenColour?.name === item.name;
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        onClick={() => update('colour', item.name)}
+                        aria-pressed={active}
+                        title={item.name}
+                        className={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ' + (active ? 'border-lime bg-lime/10 text-white' : 'border-white/15 text-white/70 hover:border-white/35 hover:text-white')}
+                      >
+                        <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/25" style={{ backgroundColor: item.previewHex }} />
+                        {item.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                {chosenColour?.imageUrl && (
+                  <div className="mt-3 flex items-center gap-3">
+                    <img src={chosenColour.imageUrl} alt={chosenColour.name} className="h-20 w-32 rounded-lg border border-white/10 object-cover" />
+                    <span className="text-xs text-white/45">This photo is saved with the listing when you submit.</span>
+                  </div>
+                )}
+              </>
+            ) : null}
+
+            {photoNote && <p className="mt-2 text-xs leading-5 text-white/40">{photoNote}</p>}
+          </div>
+
+          {(Object.keys(autoSpecs).length > 0 || autoFeatures.length > 0) && (
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <h3 className="text-sm font-semibold text-white">Specifications found</h3>
+              <p className="mt-1 text-xs leading-5 text-white/45">
+                Saved with the listing. The Master Admin checks these before the car goes live.
+              </p>
+              {Object.keys(autoSpecs).length > 0 && (
+                <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  {Object.entries(autoSpecs).map(([key, specValue]) => (
+                    <div key={key} className="flex justify-between gap-3 border-b border-white/5 py-1 text-xs">
+                      <dt className="text-white/45">{key}</dt>
+                      <dd className="text-right font-medium text-white/80">{String(specValue)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {autoFeatures.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {autoFeatures.map((item) => (
+                    <span key={item} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] text-white/70">{item}</span>
+                  ))}
+                </div>
+              )}
+              {detailsNote && <p className="mt-3 text-xs leading-5 text-white/40">{detailsNote}</p>}
+            </div>
+          )}
         </section>
 
         <section className={`${vCard} p-5 sm:p-6`}>

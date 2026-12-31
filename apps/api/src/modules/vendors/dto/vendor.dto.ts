@@ -10,6 +10,7 @@ import {
   IsIn,
   IsInt,
   IsObject,
+  IsUrl,
   IsOptional,
   IsString,
   Matches,
@@ -167,6 +168,25 @@ export class CreateVendorVehicleDto {
   @Transform(trim) @IsOptional() @IsString() @MaxLength(4000) description?: string;
 
   @IsOptional() @IsBoolean() availability?: boolean;
+
+  // Filled in by the portal's auto-fill, which reads the same manufacturer
+  // sources the Master Admin does. All three are optional: a vendor who types
+  // the car in by hand, or whose lookup finds nothing, still submits a listing.
+
+  /** Specification table, e.g. { "Engine": "1.0L TSI", "Power": "115 bhp" }. */
+  @IsOptional() @IsObject() specifications?: Record<string, string>;
+
+  /** Feature names, e.g. ["Sunroof", "Ventilated seats"]. */
+  @IsOptional() @IsArray() @ArrayMaxSize(80) @IsString({ each: true }) @MaxLength(120, { each: true })
+  features?: string[];
+
+  /** Manufacturer swatch for the chosen colour, so listings are not all grey. */
+  @IsOptional() @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Colour code must look like #1A2B3C.' })
+  colourHex?: string;
+
+  /** Manufacturer photographs found by the lookup, newest first. */
+  @IsOptional() @IsArray() @ArrayMaxSize(12) @IsUrl({}, { each: true })
+  photoUrls?: string[];
 }
 
 export class UpdateVendorVehicleDto {

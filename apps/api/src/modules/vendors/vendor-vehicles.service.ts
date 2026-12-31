@@ -142,7 +142,17 @@ export class VendorVehiclesService {
     return vehicle;
   }
 
-  private async createVehicleRecord(vendorId: string, value: NormalizedVehicle, imageUrls: string[]) {
+  /**
+   * What the portal's auto-fill found. Every field is optional: a listing
+   * typed in by hand is still a valid listing, so nothing here may be
+   * required, and nothing here is trusted to decide whether a car publishes.
+   */
+  private async createVehicleRecord(
+    vendorId: string,
+    value: NormalizedVehicle,
+    imageUrls: string[],
+    auto: { specifications?: Record<string, string>; features?: string[]; colourHex?: string } = {},
+  ) {
     const slug = await this.uniqueSlug(`${value.brandName} ${value.modelName} ${value.year} ${value.variant}`);
     return this.prisma.vehicle.create({
       data: {
@@ -170,10 +180,22 @@ export class VendorVehiclesService {
         vendorAvailable: value.availability,
         registrationNumber: value.registrationNumber,
         seatingCapacity: value.seatingCapacity,
-        // A placeholder colour keeps the existing admin publish guard satisfied;
-        // public listings use the uploaded VehicleImage photos.
+        ...(auto.specifications && Object.keys(auto.specifications).length
+          ? { specifications: auto.specifications }
+          : {}),
+        ...(auto.features?.length
+          ? { features: { create: auto.features.map((name) => ({ name })) } }
+          : {}),
+        // The manufacturer swatch when the lookup found one, and the old grey
+        // placeholder when it did not — that placeholder is what keeps the
+        // admin publish guard satisfied, so it stays as the fallback.
         colours: {
-          create: [{ name: value.colour, previewHex: '#9CA3AF', finish: 'metallic', sortOrder: 0 }],
+          create: [{
+            name: value.colour,
+            previewHex: auto.colourHex ?? '#9CA3AF',
+            finish: 'metallic',
+            sortOrder: 0,
+          }],
         },
         ...(imageUrls.length
           ? {
@@ -223,7 +245,11 @@ export class VendorVehiclesService {
     );
     if (!value) throw new BadRequestException(errors.join(' '));
 
-    const created = await this.createVehicleRecord(vendor.id, value, []);
+    const created = await this.createVehicleRecord(vendor.id, value, dto.photoUrls ?? [], {
+      specifications: dto.specifications,
+      features: dto.features,
+      colourHex: dto.colourHex,
+    });
     await this.audit(userId, 'vendor.vehicle.submitted', created.id, { slug: created.slug, registrationNumber: value.registrationNumber });
     await this.mail.sendVehicleSubmitted(vendor, created, 1);
     return this.getVehicle(userId, created.id);

@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Header, Param, Post, Put, StreamableFile, UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
+  Body, Controller, Delete, ForbiddenException, Get, Header, Param, Post, Put, Query, StreamableFile, UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -11,6 +11,9 @@ import { GetUser } from '../../common/decorators/get-user.decorator';
 import { VendorAccountService } from './vendor-account.service';
 import { VendorVehiclesService } from './vendor-vehicles.service';
 import { PriceListService } from '../configurator/price-list.service';
+import { discoverManufacturerPhotos } from '../configurator/images/manufacturer-photos';
+import { lookupVariants } from '../configurator/discovery/variant-lookup';
+import { lookupVehicleDetails } from '../configurator/discovery/vehicle-details-lookup';
 import {
   BulkCommitDto,
   CreateVendorVehicleDto,
@@ -81,6 +84,56 @@ export class VendorPortalController {
   @Post('vehicles/import/commit')
   bulkCommit(@GetUser('sub') userId: string, @Body() dto: BulkCommitDto) {
     return this.vehicles.bulkCommit(userId, dto.rows);
+  }
+
+  // ── Portal: the same auto-fill the Master Admin gets ─────────────────────
+  //
+  // These call the very functions behind /admin/configurator/*-lookup, so a
+  // vendor sees the same variants, colours, photographs and specifications an
+  // admin does. A lookup only reads reference data, and every one is limited
+  // to the makes enabled on the vendor account, so it tells a vendor nothing
+  // about makes they do not sell.
+
+  /** Reject a make the vendor is not approved for, so lookups cannot roam. */
+  private async assertMakeAllowed(userId: string, make: string) {
+    const vendor = await this.vehicles.requireVendor(userId);
+    const brands = await this.vehicles.brandsForVendor(vendor.id);
+    const wanted = make.trim().toLowerCase();
+    if (!brands.some((brand) => brand.name.trim().toLowerCase() === wanted)) {
+      throw new ForbiddenException('That make is not enabled for your vendor account.');
+    }
+  }
+
+  @Get('lookup/variants')
+  async variantLookup(@GetUser('sub') userId: string, @Query('make') make = '', @Query('model') model = '') {
+    await this.assertMakeAllowed(userId, make);
+    try { return await lookupVariants(make, model); }
+    catch { return { variants: [], message: 'Variant lookup is temporarily unavailable. Type the variant yourself.' }; }
+  }
+
+  @Get('lookup/photos')
+  async photoLookup(
+    @GetUser('sub') userId: string,
+    @Query('make') make = '',
+    @Query('model') model = '',
+    @Query('year') year = '',
+  ) {
+    await this.assertMakeAllowed(userId, make);
+    try { return await discoverManufacturerPhotos(make, model, Number(year)); }
+    catch { return { colours: [], message: 'Photo lookup is temporarily unavailable. Upload your own photographs.' }; }
+  }
+
+  @Get('lookup/details')
+  async detailsLookup(
+    @GetUser('sub') userId: string,
+    @Query('make') make = '',
+    @Query('model') model = '',
+    @Query('year') year = '',
+    @Query('variant') variant = '',
+  ) {
+    await this.assertMakeAllowed(userId, make);
+    try { return await lookupVehicleDetails(make, model, Number(year), variant); }
+    catch { return { specifications: {}, features: [], message: 'Specification lookup is temporarily unavailable. Enter specs yourself.' }; }
   }
 
   // ── Portal: dealer price list ────────────────────────────────────────────
